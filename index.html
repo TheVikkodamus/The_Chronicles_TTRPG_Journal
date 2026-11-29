@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0a06"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<title>The Chronicles — TTRPG Journal</title>
+<title>The Chronicles — CAT Journal</title>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
@@ -421,6 +421,155 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
   .toast{left:.75rem;right:.75rem;bottom:1rem;text-align:center;font-size:.7rem;}
   .autosave-badge{display:none;}
 }
+/* ══ CAT RULES ══ */
+body:not(.rules-cat) .cat-only{display:none !important;}
+body.rules-cat .classic-only{display:none !important;}
+.rules-bar{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;margin:0 auto 1rem;font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-dim);}
+.rules-seg{display:inline-flex;border:1px solid var(--gold-dim);border-radius:3px;overflow:hidden;}
+.rules-seg button{background:transparent;border:none;color:var(--gold-dim);font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;padding:.45rem .9rem;cursor:pointer;min-height:34px;}
+.rules-seg button.active{background:var(--gold);color:var(--ink);font-weight:700;}
+.rules-hint{font-family:'IM Fell English',serif;font-style:italic;text-transform:none;letter-spacing:0;font-size:.8rem;}
+.cb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;}
+.cb-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;}
+.cb-desc{font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:var(--gold-dim);margin-top:.3rem;line-height:1.35;}
+.cb-desc b{font-style:normal;font-family:'Cinzel',serif;font-size:.68rem;color:var(--gold);}
+.cb-abilities{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;}
+.cb-ab{display:flex;flex-direction:column;align-items:center;gap:.2rem;}
+.cb-ab-name{font-family:'Cinzel',serif;font-size:.65rem;font-weight:700;letter-spacing:.1em;color:var(--gold);}
+.cb-ab input{text-align:center;}
+.cb-ab-pct{font-size:.68rem;color:var(--gold-dim);font-family:'Cinzel',serif;}
+.cb-status{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.05em;margin-top:.4rem;}
+.cb-status.ok,.ok{color:#6aaa6a;} .cb-status.bad,.bad{color:#cc5555;}
+.cb-derived{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem;}
+.cb-dv{background:rgba(0,0,0,.3);border:1px solid var(--border-base);border-radius:2px;padding:.45rem .3rem;text-align:center;display:flex;flex-direction:column;gap:.1rem;}
+.cb-dv span{font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.1em;color:var(--gold-dim);text-transform:uppercase;}
+.cb-dv b{font-family:'Cinzel',serif;font-size:1.15rem;color:var(--text-primary);}
+.cb-dv em{font-size:.66rem;color:var(--gold-dim);}
+.cb-warn{grid-column:1/-1;font-size:.8rem;color:#e8a84b;font-family:'IM Fell English',serif;font-style:italic;margin-top:.3rem;}
+.cb-row-btns{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+.cat-card .char-meta{font-size:.8rem;}
+.cat-mini{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:.45rem;font-family:'Cinzel',serif;font-size:.68rem;color:var(--gold-dim);}
+.cat-abmini{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.45rem;}
+.cat-abmini span{font-family:'Cinzel',serif;font-size:.58rem;color:var(--gold-dim);border:1px solid var(--border-base);padding:.1rem .35rem;}
+.cat-abmini b{color:var(--text-primary);}
+.cat-pips{display:inline-flex;gap:.15rem;}
+.cat-pip{color:var(--border-base);font-size:.8rem;line-height:1;}
+.cat-pip.on{color:#4fb3a9;text-shadow:0 0 6px rgba(79,179,169,.5);}
+.cat-pips.big .cat-pip{font-size:1.25rem;cursor:pointer;padding:0 .08rem;}
+.cat-rollbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-family:'IM Fell English',serif;font-style:italic;font-size:.8rem;color:var(--gold-dim);margin-bottom:.5rem;}
+.cat-seg{display:inline-flex;border:1px solid var(--border-base);border-radius:2px;overflow:hidden;}
+.cat-seg button{background:transparent;border:none;color:var(--gold-dim);font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;padding:.35rem .55rem;cursor:pointer;min-height:30px;}
+.cat-seg button.on{background:var(--gold-dim);color:var(--parchment);}
+.cat-abgrid{grid-template-columns:repeat(8,minmax(0,1fr)) !important;}
+.cat-ab{cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,transform .1s;}
+.cat-ab:hover{border-color:var(--gold);}
+.cat-ab:active{transform:scale(.96);}
+.cat-rollout{min-height:1.3rem;font-size:.9rem;margin:.35rem 0 .6rem;color:var(--text-primary);}
+.cat-rollout em{color:var(--gold-dim);font-size:.8rem;}
+.cat-line{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0;}
+.cat-lbl{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dim);min-width:70px;}
+.cat-dim{font-size:.78rem;color:var(--gold-dim);font-style:italic;}
+.cat-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:.6rem 0;}
+.cat-facts>div{background:rgba(0,0,0,.25);border:1px solid var(--border-base);border-radius:2px;padding:.4rem .5rem;display:flex;flex-direction:column;}
+.cat-facts span{font-family:'Cinzel',serif;font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-dim);}
+.cat-facts b{font-family:'Cinzel',serif;font-size:1rem;color:var(--text-primary);display:flex;align-items:center;gap:.3rem;}
+.cat-facts em{font-size:.7rem;color:var(--gold-dim);}
+.cat-facts input{width:64px;padding:.15rem .3rem;min-height:0;font-size:.85rem;background:var(--input-bg);border:1px solid var(--border-base);color:var(--text-primary);}
+.cat-facts em input{width:44px;font-size:.75rem;}
+.cat-mini-btn{background:transparent;border:1px solid var(--gold-dim);color:var(--gold);font-family:'Cinzel',serif;font-size:.6rem;padding:.2rem .5rem;border-radius:2px;cursor:pointer;min-height:26px;}
+.cat-chips{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;margin-top:.3rem;}
+.cat-chip{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.05em;padding:.15rem .45rem;border:1px solid var(--border-base);border-radius:10px;color:var(--gold-dim);cursor:pointer;user-select:none;}
+.cat-chip.on{background:rgba(139,26,26,.35);border-color:#a03030;color:#f0c0b0;}
+.cat-chip.ko.on{background:#8b1a1a;color:#fff;}
+.cat-boon{background:transparent;border:1px solid var(--gold-dim);color:var(--gold-dim);font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.1em;padding:.3rem .7rem;border-radius:12px;cursor:pointer;min-height:30px;}
+.cat-boon.on{background:linear-gradient(135deg,#c8a84b,#e8c96a);color:#2d1f0e;font-weight:700;border-color:#e8c96a;box-shadow:0 0 10px rgba(232,201,106,.4);}
+span.cat-boon{padding:.05rem .45rem;font-size:.5rem;vertical-align:middle;cursor:default;}
+.cat-sub{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-dim);margin:.9rem 0 .35rem;display:flex;gap:.6rem;align-items:center;}
+.cat-adv{color:#e8c96a;letter-spacing:.05em;text-transform:none;font-size:.65rem;}
+.cat-feat{border-left:2px solid var(--gold-dim);padding:.25rem .6rem;margin-bottom:.4rem;font-size:.88rem;line-height:1.4;}
+.cat-feat b{font-family:'Cinzel',serif;font-size:.72rem;color:var(--gold);}
+.cat-way-tag{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.1em;color:var(--gold-dim);border:1px solid var(--border-base);padding:.05rem .3rem;text-transform:uppercase;}
+.cat-x{background:transparent;border:none;color:#7a3030;cursor:pointer;font-size:.7rem;}
+.cat-advrow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.5rem;}
+.cat-advrow select{width:auto;flex:1 1 140px;font-size:.85rem;}
+.cat-gear{font-size:.9rem;font-style:italic;}
+.cat-neg{color:#e05555;font-family:'Cinzel',serif;font-size:.6rem;margin-left:.3rem;}
+.cat-panel{background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;}
+.cat-panel-title{font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;color:var(--gold);margin-bottom:.5rem;text-transform:uppercase;}
+.cat-panel-desc{font-family:'IM Fell English',serif;font-style:italic;font-size:.78rem;color:#7a6040;margin-bottom:.6rem;line-height:1.35;}
+.cat-check{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--gold-dim);margin:.4rem 0;cursor:pointer;}
+.cat-check input{width:auto;min-height:0;}
+.cat-row{grid-template-columns:56px minmax(0,1fr) 44px 72px 96px !important;align-items:start !important;}
+.cat-row .init-num{grid-row:span 2;align-self:center;}
+.cat-row .init-actions{grid-column:2 / -1;justify-content:flex-start;flex-wrap:wrap;}
+.cat-row .init-stat{align-self:center;}
+.cat-row.skipped{opacity:.55;}
+.cat-init{font-family:'Cinzel Decorative',serif;font-size:1.15rem;font-weight:700;display:block;line-height:1.1;color:var(--gold-light);}
+.cat-init-sub{font-family:'Cinzel',serif;font-size:.48rem;letter-spacing:.05em;color:var(--gold-dim);display:block;text-transform:uppercase;}
+.cat-who{min-width:0;}
+.cat-badges{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;margin-top:.15rem;}
+.cat-threat{font-family:'Cinzel',serif;font-size:.6rem;color:#cc5555;border:1px solid #5a2020;border-radius:2px;padding:0 .25rem;display:inline-flex;align-items:center;gap:.15rem;}
+.cat-threat button,.cat-stam-btns button{background:transparent;border:1px solid var(--border-base);color:var(--gold-dim);font-size:.6rem;line-height:1;padding:.05rem .3rem;cursor:pointer;border-radius:2px;}
+.cat-stam-btns{display:flex;gap:.15rem;justify-content:center;margin-top:.15rem;}
+.cat-el{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.05em;color:var(--gold-dim);border:1px solid var(--border-base);padding:.05rem .3rem;text-transform:uppercase;}
+.cat-addstatus{width:auto !important;min-height:0 !important;font-size:.65rem !important;padding:.1rem .3rem !important;background:transparent !important;}
+.cat-def{font-size:.75rem;color:var(--gold-dim);font-style:italic;margin-top:.2rem;}
+.cat-lastact{font-size:.8rem;margin-top:.3rem;padding:.3rem .5rem;background:rgba(139,26,26,.15);border-left:2px solid #8b1a1a;line-height:1.35;}
+.cat-specials{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.3rem;}
+.cat-special{background:transparent;border:1px solid #2f6f69;color:#4fb3a9;font-family:'Cinzel',serif;font-size:.52rem;padding:.15rem .4rem;cursor:pointer;border-radius:2px;}
+.cat-negval{color:#e05555 !important;}
+.init-stat-val small{font-size:.6rem;color:var(--gold-dim);font-weight:400;}
+.cat-actbtn{color:#e8a84b !important;border-color:#7a5a20 !important;}
+.cat-willbtn{color:#fff !important;background:#8b1a1a !important;border-color:#c0392b !important;}
+.cat-sep{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-dim);margin:.6rem 0 .2rem;}
+.threat-meter{margin:.2rem 0 .8rem;}
+.tm-head{display:flex;align-items:baseline;gap:.5rem;font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dim);}
+.tm-head b{font-size:1.2rem;color:var(--text-primary);}
+.tm-bar{position:relative;height:8px;background:rgba(0,0,0,.35);border:1px solid var(--border-base);margin:.35rem 0;overflow:hidden;}
+.tm-band{position:absolute;top:0;bottom:0;background:rgba(106,170,106,.25);border-left:1px dashed #6aaa6a;border-right:1px dashed #6aaa6a;}
+.tm-fill{position:absolute;left:0;top:0;bottom:0;background:var(--gold-dim);}
+.tm-fill.easy{background:#5aaabb;} .tm-fill.ok{background:#6aaa6a;} .tm-fill.bad{background:#c0392b;}
+.tm-verdict{font-size:.78rem;font-style:italic;color:var(--gold-dim);}
+.tm-verdict.ok{color:#6aaa6a;} .tm-verdict.bad{color:#e05555;} .tm-verdict.easy{color:#5aaabb;}
+.best-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.2rem;align-items:start;}
+.mb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;}
+.mb-card{background:#f1e6c8;color:#2a1a0a;border:2px solid #8b1a1a;border-radius:6px;padding:.8rem .9rem;box-shadow:0 4px 16px rgba(0,0,0,.35);}
+.mb-card-top{display:flex;align-items:center;gap:.6rem;border-bottom:1px solid #c9a86a;padding-bottom:.4rem;margin-bottom:.4rem;}
+.mb-skull{font-family:'Cinzel',serif;font-weight:900;font-size:1rem;color:#8b1a1a;}
+.mb-skull small{font-size:.55rem;margin-left:.1rem;}
+.mb-name{font-family:'Cinzel',serif;font-weight:700;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;}
+.mb-stats{display:flex;gap:1rem;flex-wrap:wrap;font-family:'Cinzel',serif;font-size:.85rem;margin-bottom:.3rem;}
+.mb-stats b{font-size:1.05rem;}
+.mb-line{font-size:.85rem;line-height:1.35;margin-top:.25rem;}
+.mb-dim{color:#6a5030;font-style:italic;}
+.mb-acts{margin:.35rem 0 0 1.2rem;font-size:.85rem;line-height:1.35;}
+.best-row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.6rem .7rem;border:1px solid var(--border-base);background:var(--panel);border-radius:var(--radius);margin-bottom:.4rem;flex-wrap:wrap;}
+.best-name{font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;color:var(--text-primary);}
+.best-stats{font-size:.78rem;color:var(--gold-dim);font-family:'Cinzel',serif;}
+.best-actions{display:flex;gap:.3rem;align-items:center;}
+.best-actions input{width:48px !important;min-height:30px !important;padding:.2rem !important;text-align:center;}
+.cat-rules-note{font-size:.8rem;color:var(--gold-dim);line-height:1.45;}
+.cat-rules-note b{color:var(--gold);font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:.05em;}
+body.light-mode .cat-panel,body.light-mode .cb-dv,body.light-mode .cat-facts>div{background:rgba(200,168,75,.1);}
+body.light-mode .cat-init{color:#6a4808;}
+@media(max-width:900px){.best-layout{grid-template-columns:1fr;}}
+@media(max-width:720px){.init-layout>.card{position:static !important;}}
+.best-actions button{background:transparent;border:1px solid var(--gold-dim);color:var(--gold);font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.08em;padding:.35rem .6rem;border-radius:2px;cursor:pointer;min-height:32px;}
+.best-actions button.fight{background:rgba(60,110,60,.35);border-color:#4a7a4a;color:#9ad09a;}
+.best-actions button.del{border-color:#5a2020;color:#a04040;}
+@media(max-width:640px){
+  .cb-grid,.cb-grid2{grid-template-columns:1fr;}
+  .cb-abilities{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .cb-derived{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .cat-abgrid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
+  .cat-facts{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .mb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .cat-row{grid-template-columns:48px repeat(3,minmax(0,1fr)) !important;}
+  .cat-row .init-num{grid-row:span 2;}
+  .cat-row .cat-who{grid-column:2 / -1;}
+  .cat-row .init-actions{grid-column:1 / -1;}
+}
+
 </style>
 </head>
 <body>
@@ -441,10 +590,57 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
   <button class="nav-btn" data-tab="backup">Backup &amp; Export</button>
 </nav>
 <main>
+<div class="rules-bar">Rules
+  <span class="rules-seg"><button data-rules="cat" onclick="setRules('cat')">CAT · Twilight Sword</button><button data-rules="classic" onclick="setRules('classic')">Classic</button></span>
+  <span class="rules-hint cat-only">D12 roll-under · ♥ Hearts · ◆ Stamina · ⛊ Armor · lowest initiative acts first</span>
+</div>
 
 <!-- ══ CHARACTERS ══ -->
 <div class="tab-panel active" id="tab-characters">
-  <div class="card">
+  <div class="card cat-only" id="cat-builder">
+    <div class="section-title" id="cb-title">Make a Champion</div>
+    <div class="cb-grid">
+      <div><label>Name</label><input type="text" id="cb-name" placeholder="Raffi"/></div>
+      <div><label>Origin</label><select id="cb-origin" onchange="catOriginChanged()"></select><div class="cb-desc" id="cb-origin-desc"></div></div>
+      <div><label>Kin</label><select id="cb-kin" onchange="catKinChanged()"></select><div class="cb-desc" id="cb-kin-desc"></div></div>
+    </div>
+    <div class="cb-grid" style="margin-top:.8rem">
+      <div><label>Way</label><select id="cb-way" onchange="catWayChanged()"></select><div class="cb-desc" id="cb-way-tag"></div></div>
+      <div><label>Starting feat</label><select id="cb-feat" onchange="catFeatChanged()"></select><div class="cb-desc" id="cb-feat-desc"></div></div>
+      <div id="cb-choice-wrap" style="display:none"><label>Feat choice</label><select id="cb-choice" onchange="catBuilderChanged()"></select></div>
+    </div>
+    <div style="margin-top:1.1rem">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem">
+        <div style="flex:1;min-width:220px"><label>Ability scores</label>
+          <select id="cb-method" onchange="catBuilderChanged()">
+            <option value="standard">Standard scores: 9, 8, 8, 7, 7, 6, 6, 5</option>
+            <option value="pointbuy">Customized: 56 points (5–9, only one 9)</option>
+            <option value="free">Free entry (GM approved)</option>
+          </select></div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+          <button class="btn btn-ghost" onclick="catAutoAbilities()" style="font-size:.6rem">⟲ Suggest for this Way</button>
+          <button class="btn btn-ghost" onclick="catRandomAbilities()" style="font-size:.6rem" title="Place 9, 8, 8, 7, 7, 6, 6, 5 randomly across the 8 Abilities">🎲 Random</button>
+        </div>
+      </div>
+      <div class="cb-abilities" id="cb-abilities"></div>
+      <div class="cb-status" id="cb-ab-status"></div>
+    </div>
+    <div class="cb-grid" style="margin-top:1rem">
+      <div><label>Armor</label><select id="cb-armor" onchange="catArmorChanged()"></select>
+        <div id="cb-armor-custom-wrap" style="display:none;margin-top:.4rem"><div style="display:grid;grid-template-columns:2fr 1fr;gap:.4rem"><input type="text" id="cb-armor-custom-name" placeholder="Armor name"/><input type="number" id="cb-armor-custom" min="0" max="6" value="0" oninput="catBuilderChanged()" title="⛊ value"/></div></div></div>
+      <div><label>Starting Zin</label><div style="display:flex;gap:.4rem"><input type="number" id="cb-zin" min="0" placeholder="3D6"/><button class="btn btn-ghost" onclick="catRollZin()" style="font-size:.6rem;white-space:nowrap">🎲 3D6</button></div></div>
+      <div><label>HOPE</label><input type="number" id="cb-hope" min="0" value="1"/></div>
+    </div>
+    <div style="margin-top:.8rem"><label>Starting gear</label><input type="text" id="cb-gear"/></div>
+    <div style="margin-top:1rem"><label>Champion at a glance</label><div class="cb-derived" id="cb-derived"></div></div>
+    <div style="margin-top:.8rem"><label>Notes / Backstory</label><textarea id="cb-notes" placeholder="Woke in the stone circle near Ordella with a melody stuck in their head…"></textarea></div>
+    <div class="cb-row-btns" style="margin-top:1rem">
+      <button class="btn btn-primary" id="cb-submit" onclick="catSaveChampion()">✦ Create Champion</button>
+      <button class="btn btn-ghost" id="cb-cancel" onclick="catCancelEdit()" style="display:none">Cancel edit</button>
+      <button class="btn btn-ghost" onclick="catGrantFirstBoon()" style="font-size:.6rem;margin-left:auto" title="At character creation the GM rolls to pick one Champion who starts with the BOON">🎲 Grant the first BOON</button>
+    </div>
+  </div>
+  <div class="card classic-only">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem">
       <div class="section-title" style="margin:0;flex:1">Add Character</div>
       <button class="mod-toggle-btn" id="mod-toggle-btn" onclick="toggleMods()" title="Show or hide modifier fields">
@@ -495,12 +691,12 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
         <div><label>Name</label><input type="text" id="i-name" placeholder="Goblin Archer"/></div>
         <div class="init-field-row" id="i-field-row">
           <div class="init-field"><label>Init Modifier</label><input type="number" id="i-init" placeholder="+0" min="-10" max="20"/></div>
-          <div class="init-ac-field"><label>AC</label><input type="number" id="i-ac" placeholder="13" min="0" max="30"/></div>
-          <div class="init-def-field"><label>Defense</label><input type="number" id="i-def" placeholder="0" min="0" max="20"/></div>
+          <div class="init-ac-field classic-only"><label>AC</label><input type="number" id="i-ac" placeholder="13" min="0" max="30"/></div>
+          <div class="init-def-field classic-only"><label>Defense</label><input type="number" id="i-def" placeholder="0" min="0" max="20"/></div>
           <div><label>HP</label><input type="number" id="i-hp" placeholder="20" min="0"/></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
-          <div class="init-armor-field">
+          <div class="init-armor-field classic-only">
             <label>Armor Tier</label>
             <select id="i-armordie">
               <option value="0|0">None</option>
@@ -517,19 +713,40 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
             <select id="i-type">
               <option value="player">Player</option>
               <option value="monster" selected>Monster</option>
-              <option value="npc">NPC</option>
+              <option value="npc">NPC / Ally</option>
             </select>
           </div>
         </div>
+        <div class="cat-only" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem">
+          <div><label>⛊ Armor</label><input type="number" id="i-cat-armor" min="0" placeholder="0"/></div>
+          <div><label>◆ Stamina</label><input type="number" id="i-cat-stam" min="0" placeholder="0"/></div>
+          <div><label>💀 Threat</label><select id="i-cat-threat"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option value="X">X</option></select></div>
+          <div><label>WIL</label><input type="number" id="i-cat-wil" min="1" placeholder="7" title="Champions: Will score for K.O. rolls"/></div>
+        </div>
+        <div class="cat-only"><label>Monster initiative</label><select id="i-cat-init"></select></div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem">
           <button class="btn btn-primary" onclick="addCombatant()">✦ Add</button>
+          <button class="btn btn-ghost cat-only" onclick="document.querySelector('.nav-btn[data-tab=bestiary]').click()" style="font-size:.6rem">💀 Bestiary</button>
           <button class="btn btn-ghost" onclick="importFromChars()" style="font-size:.6rem">⬆ Import Characters</button>
         </div>
       </div>
 
       <div style="margin-top:1.2rem;padding-top:1rem;border-top:1px solid #2a1a08;">
         <div class="section-title" style="margin-bottom:.7rem">Roll Initiative</div>
-        <div style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
+        <div class="cat-panel cat-only">
+          <div class="cat-panel-title">CAT · D12 Initiative</div>
+          <div class="cat-panel-desc">Everyone rolls a D12 and the <b>lowest</b> result acts first. Monsters roll once per Threat and take that many Turns each Round. Ties: Champions before Monsters.</div>
+          <label style="font-size:.55rem">Champions roll with</label>
+          <select id="cat-pc-mode">
+            <option value="normal">Normal</option>
+            <option value="adv">Advantage — attacking unaware Monsters / after a sneak attack</option>
+            <option value="dis">Disadvantage — ambushed by Monsters</option>
+          </select>
+          <label class="cat-check"><input type="checkbox" id="cat-roll-pcs" checked/> Roll for Champions too (untick if players roll their own)</label>
+          <button class="btn btn-primary" onclick="catRollInitiative()" style="font-size:.62rem;width:100%">🎲 Roll D12 Initiative</button>
+          <div class="threat-meter" style="margin-top:.9rem"></div>
+        </div>
+        <div class="classic-only" style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
           <div style="font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;color:var(--gold-dim);margin-bottom:.5rem;text-transform:uppercase;">Group / Side (d6)</div>
           <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:.78rem;color:#7a6040;margin-bottom:.6rem;">Roll one d6 — 1–3 enemies act first, 4–6 players act first.</div>
           <button class="btn btn-ghost" onclick="rollGroupInitiative()" style="font-size:.6rem;width:100%">d6 Roll Side Initiative</button>
@@ -538,7 +755,7 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
             <div id="grp-verdict" style="font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;margin-top:.3rem;"></div>
           </div>
         </div>
-        <div style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
+        <div class="classic-only" style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
           <div style="font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;color:var(--gold-dim);margin-bottom:.5rem;text-transform:uppercase;">Individual (d20)</div>
           <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:.78rem;color:#7a6040;margin-bottom:.6rem;">Each combatant rolls d20 + their own Init Modifier separately.</div>
           <div style="display:grid;grid-template-columns:1fr;gap:.4rem;margin-bottom:.5rem">
@@ -553,7 +770,7 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
           </div>
           <button class="btn btn-ghost" onclick="rollIndividualInitiative()" style="font-size:.6rem;width:100%">d20 Roll Individual Initiative</button>
         </div>
-        <div style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
+        <div class="classic-only" style="background:rgba(0,0,0,.3);border:1px solid #3a2910;border-radius:2px;padding:.8rem;margin-bottom:.6rem;">
           <div style="font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;color:var(--gold-dim);margin-bottom:.5rem;text-transform:uppercase;">Contested (d6 vs d6)</div>
           <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:.78rem;color:#7a6040;margin-bottom:.6rem;">Players and enemies each roll a d6. Highest side goes first. Ties re-roll automatically.</div>
           <button class="btn btn-ghost" onclick="rollContestedInitiative()" style="font-size:.6rem;width:100%">d6 vs d6 Contested Roll</button>
@@ -573,7 +790,7 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:.4rem;margin-top:.2rem">
-          <button class="btn btn-ghost" onclick="sortInitiative()" style="font-size:.6rem">↕ Sort by Initiative</button>
+          <button class="btn btn-ghost classic-only" onclick="sortInitiative()" style="font-size:.6rem">↕ Sort by Initiative</button>
           <button class="btn btn-danger" onclick="clearEncounter()" style="font-size:.6rem;margin-top:.2rem">✕ Clear Encounter</button>
         </div>
       </div>
@@ -584,7 +801,7 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
         <div class="round-badge" id="round-badge">Round 1</div>
         <button class="btn btn-primary" onclick="nextTurn()" style="font-size:.65rem">Next Turn ▶</button>
         <button class="btn btn-ghost" onclick="resetTurns()" style="font-size:.6rem">↺ Reset Turns</button>
-        <div style="margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;">
+        <div class="classic-only" style="margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;">
           <button class="init-col-toggle active" id="toggle-init-col" onclick="toggleInitCol()">◈ Init Mod</button>
           <button class="init-col-toggle active" id="toggle-ac-col" onclick="toggleACCol()">◈ AC</button>
           <button class="init-col-toggle active" id="toggle-def-col" onclick="toggleDefCol()">◈ Defense</button>
@@ -634,7 +851,7 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
 
       <div id="player-roll-panel" style="display:none;margin-top:1rem;background:var(--panel);border:1px solid #3a2910;border-radius:var(--radius);padding:1rem;position:relative;">
         <div class="section-title" style="margin-bottom:.8rem">Enter Player Rolls</div>
-        <p style="font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:#7a6040;margin-bottom:.8rem">Type each player's d20 result — their Init Modifier is automatically added. Hit Apply to sort.</p>
+        <p id="pr-hint" style="font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:#7a6040;margin-bottom:.8rem">Type each player's d20 result — their Init Modifier is automatically added. Hit Apply to sort.</p>
         <div id="player-roll-inputs" style="display:flex;flex-direction:column;gap:.5rem;margin-bottom:.8rem;"></div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="applyPlayerRolls()" style="font-size:.65rem">✦ Apply &amp; Sort</button>
@@ -643,6 +860,69 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
       </div>
       <div style="margin-top:.7rem;">
         <button class="btn btn-ghost" id="open-player-rolls-btn" onclick="openPlayerRolls()" style="font-size:.6rem;width:100%">🎲 Enter Player Rolls</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BESTIARY ══ -->
+<div class="tab-panel" id="tab-bestiary">
+  <div class="best-layout">
+    <div class="card" id="monster-builder">
+      <div class="section-title">Monster Builder</div>
+      <div><label>Start from a Monster Card</label><select id="mb-preset" onchange="catLoadPreset()"></select></div>
+      <div class="cb-grid2" style="margin-top:.7rem">
+        <div><label>Name</label><input type="text" id="mb-name" oninput="catMonsterChanged()" placeholder="Bogoblin"/></div>
+        <div><label>💀 Threat (Turns per Round)</label><select id="mb-threat" onchange="catMonsterChanged()"></select></div>
+      </div>
+      <div class="mb-grid" style="margin-top:.7rem">
+        <div><label>♥ Hearts</label><input type="number" id="mb-hp" value="10" min="0" oninput="catMonsterChanged()"/></div>
+        <div><label>+♥ per Champion</label><input type="number" id="mb-hppc" value="0" min="0" oninput="catMonsterChanged()"/></div>
+        <div><label>⛊ Armor</label><input type="number" id="mb-armor" value="0" min="0" oninput="catMonsterChanged()"/></div>
+        <div><label>◆ Stamina</label><input type="number" id="mb-stam" value="0" min="0" oninput="catMonsterChanged()"/></div>
+      </div>
+      <label class="cat-check"><input type="checkbox" id="mb-hphope" onchange="catMonsterChanged()"/> Add the party's HOPE to ♥ (Vardas)</label>
+      <div class="cb-grid2" style="margin-top:.4rem">
+        <div><label>Variant</label><select id="mb-variant" onchange="catMonsterChanged()">
+          <option value="regular">Regular</option>
+          <option value="blue">Blue — +3 ♥ × Threat, +1 damage</option>
+          <option value="red">Red — +5 ♥ × Threat, +1 damage, +1 ⛊</option>
+          <option value="black">Black — double ♥, +1 Threat, +2 damage, +1 ⛊, parry/dodge [8]</option>
+        </select></div>
+        <div><label>Element</label><select id="mb-element" onchange="catMonsterChanged()"></select></div>
+      </div>
+      <div class="cb-grid2" style="margin-top:.7rem">
+        <div><label>Initiative</label><select id="mb-init" onchange="catMonsterChanged()"></select></div>
+        <div><label>Initiative modifier (Swift −1)</label><input type="number" id="mb-initmod" value="0" oninput="catMonsterChanged()"/></div>
+      </div>
+      <div style="margin-top:.7rem"><label>Dodge / Parry</label><input type="text" id="mb-defense" oninput="catMonsterChanged()" placeholder="DODGE [6]"/></div>
+      <div style="margin-top:.7rem"><label>Actions — one per line; to-hit number in [brackets]</label><textarea id="mb-actions" oninput="catMonsterChanged()" placeholder="BACKSTAB: Deal 1D6 damage (ignoring ⛊) to a Close PC&#10;CLUB [9]: Deal 1D10 damage to the Close PC with the most ♥ and knock them prone&#10;STONE THROW: Deal 1D6 damage to a PC within Far&#10;…"></textarea></div>
+      <div style="margin-top:.7rem"><label>Special actions — cost 1 ◆ each, one per line</label><textarea id="mb-specials" oninput="catMonsterChanged()" style="min-height:60px" placeholder="BIG BONK: Deal 1D10 damage to all Close PCs and Stun them for 1D4 Rounds"></textarea></div>
+      <div style="margin-top:.7rem"><label>Feats</label><textarea id="mb-feats" oninput="catMonsterChanged()" style="min-height:60px" placeholder="SAVAGE: −1 to dodge and parry its attacks"></textarea></div>
+      <div class="cb-row-btns" style="margin-top:1rem">
+        <button class="btn btn-primary" id="mb-save" onclick="catSaveMonster()">✦ Save to Bestiary</button>
+        <input type="number" id="mb-count" value="1" min="1" max="20" style="width:64px;text-align:center" title="How many"/>
+        <button class="btn btn-ghost" onclick="catAddFormToEncounter()">⚔ Add to Encounter</button>
+        <button class="btn btn-ghost" onclick="catClearMonsterForm()" style="font-size:.6rem">Clear</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="section-title">Monster Card</div>
+        <div id="mb-preview"></div>
+      </div>
+      <div class="card" style="margin-top:1.2rem">
+        <div class="section-title">Encounter Planner</div>
+        <div class="cb-grid2">
+          <div><label>Champions</label><input type="number" id="enc-pcs" min="1" placeholder="auto" oninput="catMonsterChanged();renderBestiary()"/></div>
+          <div><label>Party HOPE</label><input type="number" id="enc-hope" min="0" placeholder="auto" oninput="catMonsterChanged();renderBestiary()"/></div>
+        </div>
+        <div class="threat-meter" style="margin-top:.8rem"></div>
+        <div class="cat-rules-note"><b>Balancing:</b> collective Threat equal to the number of Champions, or slightly higher. Above 1.5× is extremely challenging. <b>Threat X</b> = number of Champions. <b>Variants:</b> Blue from HOPE 8; Red and Black from HOPE 16.</div>
+      </div>
+      <div class="card" style="margin-top:1.2rem">
+        <div class="section-title">Saved Bestiary</div>
+        <div id="bestiary-list"></div>
       </div>
     </div>
   </div>
@@ -712,6 +992,15 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
         <input type="number" id="dice-count" value="1" min="1" max="20" style="width:70px;text-align:center"/>
         <label>Custom d</label>
         <input type="number" id="dice-custom" value="6" min="2" max="1000" style="width:80px;text-align:center"/>
+      </div>
+      <div class="cat-panel cat-only" style="margin-top:.9rem">
+        <div class="cat-panel-title">D12 Ability Roll</div>
+        <div class="cat-panel-desc">Roll equal to or under the Ability score. A 1 is a critical success, a 12 a critical failure. Modifiers max ±3.</div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end">
+          <div><label>Score</label><input type="number" id="q12-score" value="7" min="1" max="13" style="width:80px;text-align:center"/></div>
+          <div style="flex:1;min-width:160px"><label>Mode</label><select id="q12-mode"><option value="normal">Normal</option><option value="adv">Advantage (2D12, keep lower)</option><option value="dis">Disadvantage (2D12, keep higher)</option></select></div>
+          <button class="btn btn-primary" onclick="catQuickRoll()">🎲 Roll D12</button>
+        </div>
       </div>
       <div class="result-display" id="dice-result">
         <div class="result-die-label">Choose a die to roll</div>
@@ -814,7 +1103,7 @@ function scheduleSave() {
 
 function persistSave() {
   try {
-    const payload = { v: 2, characters, journal, rollHistory };
+    const payload = { v: 2, characters, journal, rollHistory, bestiary, encounter: { combatants, currentTurn, round } };
     localStorage.setItem(STORE_KEY, JSON.stringify(payload));
     flashAutosave();
   } catch (e) {}
@@ -828,6 +1117,8 @@ function persistLoad() {
     characters = data.characters || [];
     journal = data.journal || [];
     rollHistory = data.rollHistory || [];
+    bestiary = data.bestiary || [];
+    if (data.encounter) { combatants = data.encounter.combatants || []; currentTurn = data.encounter.currentTurn || 0; round = data.encounter.round || 1; }
   } catch (e) {}
 }
 
@@ -846,6 +1137,7 @@ function loadSettings() {
   showACCol = localStorage.getItem('Chronicles_ac') !== 'false';
   showDefCol = localStorage.getItem('Chronicles_def') !== 'false';
   showArmorCol = localStorage.getItem('Chronicles_armor') !== 'false';
+  rulesMode = localStorage.getItem('Chronicles_rules') === 'classic' ? 'classic' : 'cat';
 }
 
 function saveSettings() {
@@ -880,6 +1172,8 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.add('active');
     document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'backup') updateBackupStats();
+    if (btn.dataset.tab === 'bestiary') { catMonsterChanged(); renderBestiary(); }
+    if (btn.dataset.tab === 'initiative') renderInitiative();
   });
 });
 
@@ -1034,6 +1328,7 @@ function renderChars() {
   const parts = [];
   parts.push('<div class="chars-grid">');
   for (const c of characters) {
+    if (c.cat) { parts.push(catRenderCard(c)); continue; }
     const p = Math.max(0, Math.min(100, (c.hp / c.maxhp) * 100));
     const stats = c.stats || [];
     const cols = Math.min(6, Math.max(3, stats.length));
@@ -1135,6 +1430,7 @@ function renderChars() {
   }
   parts.push('</div>');
   el.innerHTML = parts.join('');
+  catAfterRenderChars();
 }
 
 // ════════════════════════════════════════════════════
@@ -1362,7 +1658,7 @@ function renderHistory() {
 // ════════════════════════════════════════════════════
 function updateBackupStats() {
   document.getElementById('backup-stats').innerHTML =
-    `Characters: <span>${characters.length}</span> &nbsp;·&nbsp; Journal Entries: <span>${journal.length}</span> &nbsp;·&nbsp; Roll History: <span>${rollHistory.length}</span> rolls`;
+    `Characters: <span>${characters.length}</span> &nbsp;·&nbsp; Journal Entries: <span>${journal.length}</span> &nbsp;·&nbsp; Bestiary: <span>${bestiary.length}</span> &nbsp;·&nbsp; Roll History: <span>${rollHistory.length}</span> rolls`;
   renderCharSelect('pdf-char-select', 'pdf-char-list');
   renderCharSelect('json-char-select', 'json-char-list');
 }
@@ -1376,7 +1672,7 @@ function renderCharSelect(wrapId, listId) {
     `<label class="char-check-row">
       <input type="checkbox" class="char-sel-${listId}" data-id="${c.id}" checked/>
       <span class="ccr-name">${esc(c.name)}</span>
-      <span class="ccr-meta">Lvl ${esc(c.level)} ${esc(c.cls)}</span>
+      <span class="ccr-meta">${c.cat ? 'HOPE ' + esc(c.level) : 'Lvl ' + esc(c.level)} ${esc(c.cls)}</span>
     </label>`
   ).join('');
 }
@@ -1434,7 +1730,7 @@ function triggerDownload(filename, mimeType, dataOrBytes) {
 // ════════════════════════════════════════════════════
 function getBackupData(selectedIds) {
   const chars = selectedIds ? characters.filter(c => selectedIds.includes(c.id)) : characters;
-  return { version: 2, exportedAt: new Date().toISOString(), characters: chars, journal, rollHistory };
+  return { version: 2, exportedAt: new Date().toISOString(), characters: chars, journal, rollHistory, bestiary };
 }
 
 function downloadJSON() {
@@ -1458,7 +1754,9 @@ function restoreJSON(e) {
       characters = data.characters || [];
       journal    = data.journal    || [];
       rollHistory = data.rollHistory || [];
+      if (Array.isArray(data.bestiary)) bestiary = data.bestiary;
       _mdCache.clear();
+      renderBestiary();
       renderChars(); renderJournal(); renderHistory(); updateBackupStats();
       scheduleSave();
       const p = document.getElementById('restore-preview');
@@ -1661,7 +1959,7 @@ async function exportPDF() {
     doc.text(c.name,ML+5,y+12);
     addField(pfx+'name', c.name, ML+4, y+1, 90, 10);
     doc.setFont('times','italic'); doc.setFontSize(8.5); doc.setTextColor(180,155,100);
-    doc.text('Level '+c.level+'  \u00b7  '+c.race+'  \u00b7  '+c.cls, W-MR-3, y+7, {align:'right'});
+    doc.text((c.cat?'HOPE ':'Level ')+c.level+'  \u00b7  '+c.race+'  \u00b7  '+c.cls, W-MR-3, y+7, {align:'right'});
 
     // HP bar in header
     const hpFill = Math.max(0,Math.min(1,c.hp/c.maxhp));
@@ -1671,7 +1969,7 @@ async function exportPDF() {
     doc.setFillColor(...fc); doc.rect(barX,barY,barW*hpFill,barH,'F');
     doc.setDrawColor(120,90,40); doc.setLineWidth(0.2); doc.rect(barX,barY,barW,barH,'S');
     doc.setFont('times','bold'); doc.setFontSize(7); doc.setTextColor(230,210,160);
-    doc.text('HP  '+c.hp+' / '+c.maxhp, barX+barW/2, barY+3, {align:'center'});
+    doc.text((c.cat?'HEARTS  ':'HP  ')+c.hp+' / '+c.maxhp, barX+barW/2, barY+3, {align:'center'});
     y += 22;
 
     // Stat blocks
@@ -1700,7 +1998,7 @@ async function exportPDF() {
     let ly=y, ry=y;
 
     // Left info boxes
-    [['Race',c.race],['Class',c.cls],['Level',String(c.level)]].forEach(([label,val]) => {
+    (c.cat ? [['Kin',c.race],['Way',c.cls],['HOPE',String(c.level)]] : [['Race',c.race],['Class',c.cls],['Level',String(c.level)]]).forEach(([label,val]) => {
       doc.setFillColor(242,236,220); doc.rect(leftX,ly,leftW,9,'F');
       doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(leftX,ly,leftW,9,'S');
       doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
@@ -1715,7 +2013,7 @@ async function exportPDF() {
     doc.setFillColor(242,236,220); doc.rect(leftX,ly,leftW,13,'F');
     doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(leftX,ly,leftW,13,'S');
     doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-    doc.text('HIT POINTS',leftX+2.5,ly+3.8);
+    doc.text(c.cat?'HEARTS':'HIT POINTS',leftX+2.5,ly+3.8);
     doc.setFont('times','bold'); doc.setFontSize(10); doc.setTextColor(20,12,5);
     doc.text(c.hp+' / '+c.maxhp,leftX+2.5,ly+9.5);
     const hpFill2=Math.max(0,Math.min(1,c.hp/c.maxhp));
@@ -1745,12 +2043,13 @@ async function exportPDF() {
     sectionRule('Notes & Backstory',ry+0.1);
     ry+=6;
 
-    if (c.notes) {
+    const notesMd = c.cat ? catPdfSafe(catSheetMarkdown(c) + (c.notes || '')) : c.notes;
+    if (notesMd) {
       // ── FIX: use pdfRenderMD instead of plain stripped text ──
       // clampedCheck keeps rendering within the notes panel without adding new pages
       const maxNoteY = ry + notesH - 8;
       const clampedCheck = (cy, need) => cy + need > maxNoteY ? maxNoteY : cy;
-      ry = pdfRenderMD(doc, c.notes, rightX+3, ry, rightW-6, clampedCheck);
+      ry = pdfRenderMD(doc, notesMd, rightX+3, ry, rightW-6, clampedCheck);
     }
 
     addField(pfx+'notes', c.notes||'', rightX+1, y+6, rightW-2, notesH-7, true);
@@ -2067,6 +2366,25 @@ function toggleDefMode() {
 function addCombatant(data) {
   const name = (data && data.name) ? data.name : document.getElementById('i-name').value.trim();
   if (!name) { toast('⚠ Name is required', true); return; }
+  if (rulesMode === 'cat' && !data) {
+    const type = document.getElementById('i-type').value;
+    const hp = parseInt(document.getElementById('i-hp').value) || 10;
+    const stam = parseInt(document.getElementById('i-cat-stam').value) || 0;
+    const t = document.getElementById('i-cat-threat').value;
+    const cb = { id: Date.now() + Math.random(), name, type, cat: true, hp, maxhp: hp,
+      armor: parseInt(document.getElementById('i-cat-armor').value) || 0, stam, maxStam: stam,
+      threat: type === 'monster' ? (t === 'X' ? 'X' : parseInt(t) || 0) : 1,
+      initMode: type === 'monster' ? document.getElementById('i-cat-init').value : 'roll',
+      initMod: parseInt(document.getElementById('i-init').value) || 0,
+      wil: parseInt(document.getElementById('i-cat-wil').value) || 7,
+      rolls: [], status: [], actions: [], specials: [], dmgBonus: 0, defeated: false, initScore: 0, ac: 0, def: 0, armorDie: 0, armorDR: 0 };
+    if (combatants.some(c => (c.rolls || []).length)) catRollFor(cb, 'normal');
+    combatants.push(cb);
+    renderInitiative();
+    ['i-name','i-init','i-hp','i-cat-armor','i-cat-stam','i-cat-wil'].forEach(id => document.getElementById(id).value = '');
+    toast(`✦ ${name} joins the fight`);
+    return;
+  }
   const armorRaw   = document.getElementById('i-armordie').value;
   const armorParts = armorRaw.split('|');
   combatants.push({
@@ -2094,6 +2412,25 @@ function addCombatant(data) {
 
 function importFromChars() {
   if (!characters.length) { toast('⚠ No characters in your roster yet', true); return; }
+  if (rulesMode === 'cat') {
+    let added = 0, refreshed = 0;
+    const rolled = combatants.some(c => (c.rolls || []).length);
+    characters.forEach(ch => {
+      const wilStat = (ch.stats || []).find(s => /^(WIL|WILL)$/i.test((s.name || '').trim()));
+      const data = ch.cat ? catCombatantFromChar(ch)
+        : { name: ch.name, type: 'player', cat: true, charId: ch.id, hp: ch.hp, maxhp: ch.maxhp, armor: 0, stam: 0, maxStam: 0, wil: wilStat ? parseInt(wilStat.val) || 7 : 7, initMod: 0, status: [] };
+      const ex = combatants.find(x => x.charId === ch.id) || combatants.find(x => x.type === 'player' && x.name === ch.name);
+      if (ex) { Object.assign(ex, data); ex.defeated = (data.status || []).includes('K.O.'); refreshed++; }
+      else {
+        const cb = { id: Date.now() + Math.random(), rolls: [], actions: [], specials: [], defeated: (data.status || []).includes('K.O.'), initScore: 0, ac: 0, def: 0, armorDie: 0, armorDR: 0, threat: 1, ...data };
+        if (rolled) catRollFor(cb, 'normal');
+        combatants.push(cb); added++;
+      }
+    });
+    renderInitiative();
+    toast(`✦ ${added} Champion${added !== 1 ? 's' : ''} joined${refreshed ? `, ${refreshed} refreshed` : ''}`);
+    return;
+  }
   let added = 0;
   characters.forEach(c => {
     if (!combatants.find(x => x.name === c.name)) {
@@ -2116,7 +2453,7 @@ function openPlayerRolls() {
   inputs.innerHTML = players.map(c =>
     `<div style="display:grid;grid-template-columns:1fr 90px 60px;align-items:center;gap:.5rem;">` +
     `<span style="font-family:'Cinzel',serif;font-size:.8rem;color:var(--parchment)">${esc(c.name)}</span>` +
-    `<input type="number" min="1" max="20" id="pr-${c.id}" placeholder="d20 roll" style="text-align:center;${INPUT_STYLE}"/>` +
+    `<input type="number" min="1" max="20" id="pr-${c.id}" placeholder="${rulesMode === 'cat' ? 'D12 roll' : 'd20 roll'}" style="text-align:center;${INPUT_STYLE}"/>` +
     `<span style="font-family:'Cinzel',serif;font-size:.7rem;color:var(--gold-dim);white-space:nowrap;">${(c.initMod||0)>=0?'+':''}${c.initMod||0} mod</span>` +
     `</div>`
   ).join('');
@@ -2138,7 +2475,8 @@ function applyPlayerRolls() {
     if (!inp) return;
     const roll = parseInt(inp.value);
     if (isNaN(roll)) return;
-    c.initScore = roll + (c.initMod || 0); applied++;
+    if (rulesMode === 'cat') { c.rolls = [roll + (c.initMod || 0)]; c.rollNote = 'entered'; } else c.initScore = roll + (c.initMod || 0);
+    applied++;
   });
   if (!applied) { toast('⚠ Enter at least one roll first', true); return; }
   sortInitiative(false); renderInitiative(); closePlayerRolls();
@@ -2186,6 +2524,7 @@ function rollIndividualInitiative() {
 }
 
 function sortInitiative(doToast = true) {
+  if (rulesMode === 'cat') { renderInitiative(); return; }
   combatants.sort((a, b) => b.initScore - a.initScore);
   renderInitiative();
   if (doToast) toast('↕ Sorted by initiative');
@@ -2203,13 +2542,26 @@ function duplicateCombatant(id) {
   const re = new RegExp('^' + baseName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '( #\\d+)?$');
   const copies = combatants.filter(c => re.test(c.name));
   const clone = { ...src, id: Date.now()+Math.random(), name: baseName + ' #' + (copies.length+1), hp: src.maxhp, defeated: false };
+  if (src.cat) {
+    clone.status = []; clone.lastAction = ''; clone.stam = src.maxStam || 0; delete clone.charId;
+    clone.actions = [...(src.actions || [])]; clone.specials = [...(src.specials || [])];
+    if ((src.rolls || []).length) catRollFor(clone, 'normal'); else clone.rolls = [];
+  }
   combatants.splice(combatants.findIndex(c => c.id === id) + 1, 0, clone);
   renderInitiative(); toast('⧉ ' + clone.name + ' added');
 }
 
 function toggleDefeated(id) {
   const c = combatants.find(c => c.id === id);
-  if (c) { c.defeated = !c.defeated; renderInitiative(); }
+  if (!c) return;
+  c.defeated = !c.defeated;
+  if (c.cat) {
+    c.status = c.status || [];
+    if (c.defeated && c.type !== 'monster' && !c.status.includes('K.O.')) c.status.push('K.O.');
+    if (!c.defeated) { c.status = c.status.filter(s => s !== 'K.O.'); if (c.type === 'monster' && c.hp <= 0) c.hp = 1; }
+    catSyncToChar(c);
+  }
+  renderInitiative();
 }
 
 function adjustHP(id, delta) {
@@ -2236,6 +2588,7 @@ function adjustHP(id, delta) {
 }
 
 function nextTurn() {
+  if (rulesMode === 'cat') { catNextTurn(); return; }
   if (!combatants.length) return;
   const alive = combatants.filter(c => !c.defeated);
   if (!alive.length) { toast('All combatants defeated!'); return; }
@@ -2264,7 +2617,13 @@ function clearEncounter() {
   renderInitiative(); toast('✕ Encounter cleared');
 }
 
+let _booted = false;
 function renderInitiative() {
+  if (rulesMode === 'cat') renderInitiativeCAT(); else renderInitiativeClassic();
+  if (_booted) scheduleSave();
+}
+
+function renderInitiativeClassic() {
   const el = document.getElementById('init-list');
   if (!combatants.length) {
     el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚔️</div><p>No combatants yet. Add someone to begin the encounter.</p></div>`;
@@ -2297,6 +2656,1252 @@ function renderInitiative() {
 }
 
 // ════════════════════════════════════════════════════
+// CAT RULES — Twilight Sword (Core Rulebook 1.3 + Lands of Radia 1.1)
+// ════════════════════════════════════════════════════
+const ABIL = ['STR','AGL','VIT','PER','WIL','KNO','CHA','STE'];
+const ABIL_NAME = {STR:'Strength',AGL:'Agility',VIT:'Vitality',PER:'Perception',WIL:'Will',KNO:'Knowledge',CHA:'Charisma',STE:'Stealth'};
+const ABIL_USE = {STR:'Break, lift, parry, melee',AGL:'Run, jump, climb, swim, dodge',VIT:'Health, endurance, resist Poison & Stun',PER:'Senses, search, shoot',WIL:'Courage, resist K.O., cast',KNO:'Know, tinker, cast',CHA:'Persuade, lie, perform, cast',STE:'Hide, sneak, locks, pockets'};
+const STD_ARRAY = [9,8,8,7,7,6,6,5];
+const STATUSES = ['Poison','Stun','Confusion','Wound','Fear','Freeze','Blind','Silence','Burn','K.O.'];
+const STATUS_TIP = {
+  'Poison':'Start of Turn: VIT roll or take 1D4 damage',
+  'Stun':'Start of Turn: VIT roll or skip your Turn',
+  'Confusion':'Disadvantage on KNO and STE',
+  'Wound':'Disadvantage on STR and AGL',
+  'Fear':'Disadvantage on WIL and CHA',
+  'Freeze':'No reactions; must dash to move',
+  'Blind':'Disadvantage on PER, attacks and dodges',
+  'Silence':"Can't speak or cast spells",
+  'Burn':'Start of Turn: take 1 damage',
+  'K.O.':"Can't act; automatically fail every roll"
+};
+const STATUS_DIS = {Confusion:['KNO','STE'], Wound:['STR','AGL'], Fear:['WIL','CHA'], Blind:['PER']};
+
+const ORIGINS = {
+  awakened:{n:'Awakened', d:'Woke from a long slumber with little memory; the world has changed.'},
+  stranger:{n:'Stranger', d:'From a distant land or another world; new to local ways.'},
+  chosen:{n:'Chosen', d:'Humble beginnings, chosen by a person, a village or a Spirit. Your powers are new.'},
+  heir:{n:'Heir', d:'Heir of an ancient Champion or legend; destiny was never your choice.'},
+  unknown:{n:'Unknown', d:'A diamond in the rough with a hidden, higher calling.'}
+};
+
+const KINS = {
+  huma:  {n:'Huma',   f:'Versatility', d:'Repeat a single failed Ability roll. Usable again after a Rest or Short Rest.'},
+  kedi:  {n:'Kedi',   f:'Catfolk', d:'Nightvision. +1 to all rolls to dodge and to reduce fall damage.'},
+  pengu: {n:'Pengu',  f:'Thick Skin', d:'+3 ♥. Endure COLD 1.', hp:3},
+  strix: {n:'Strix',  f:'Innate Magic', d:'Know 2 arcane spells of your choice. Nightvision.', arcane:2},
+  toluna:{n:'Toluna', f:'Physical Prowess', d:'+1 ◆. Endure HOT 1.', st:1},
+  aura:  {n:'Aura',   f:'Ancient', d:'Learn 1 arcane spell and 1 blessing. Remove 2 status effects when you Rest. Only one Champion in the party may be an Aura.', arcane:1, bless:1, radia:true, unique:true},
+  dero:  {n:'Dero',   f:'Stonechild', d:'Nightvision. Once per day, as an action or reaction, turn to stone (gear too, not legendary items): you can’t move or take damage until you end it.', radia:true},
+  groda: {n:'Groda',  f:'Frogfolk', d:'Nightvision, breathe underwater, Advantage on AGL rolls to swim and jump, jump up to Near height.', radia:true}
+};
+
+const WAYS = {
+  blade:{n:'Blade', t:'Way of the Blade', tag:'Sword and Might', train:['STR','VIT','AGL'], prio:['STR','VIT','AGL','WIL','PER','CHA','KNO','STE'],
+    gear:'2 old weapons of choice, padded armor', armor:'padded', blue:0, feats:[
+    {k:'bastion', n:'Bastion', d:'+3 ♥. Once per Round, spend 1 ◆ to parry without using your reaction.', hp:3},
+    {k:'cleave', n:'Cleave', d:'After defeating a Monster with a melee weapon, immediately attack another with the same weapon (chains).'},
+    {k:'counterattack', n:'Counterattack', d:'Once per Round, after a successful parry or dodge, immediately attack the attacker.'},
+    {k:'double_attack', n:'Double Attack', d:'Once per Round, when you attack with a melee weapon, spend 1 ◆ for a second attack on the same target.'},
+    {k:'favored_weapon', n:'Favored Weapon', d:'Choose a melee weapon category: +2 damage with weapons of that category.'},
+    {k:'mighty', n:'Mighty', d:'+1 ◆. Advantage on rolls to intimidate or resist intimidation.', st:1},
+    {k:'spin_attack', n:'Spin Attack', d:'Melee attack: spend 1 ◆ to deal the same damage to up to 2 more Close Monsters (two-handed or dual wield).'},
+    {k:'blade_training', n:'Blade Training', d:'+1 to Strength, Vitality or Agility. Repeatable.', train:true}]},
+  magic:{n:'Magic', t:'Way of Magic', tag:'Spells and Lore', train:['KNO','WIL','PER'], prio:['KNO','WIL','PER','CHA','AGL','VIT','STE','STR'],
+    gear:'An old staff, paper and ink, a stamina potion', armor:'clothing', blue:1, feats:[
+    {k:'arcane_blaster', n:'Arcane Blaster', d:'Learn 2 arcane spells. Reroll 1s on spell damage. Arcane missiles deal 1D6 with an arcane weapon.', arcane:2},
+    {k:'arcane_focus', n:'Arcane Focus', d:'Learn 2 arcane spells. Spend 1 ◆ to reroll a failed cast or arcane missile roll.', arcane:2},
+    {k:'arcane_knowledge', n:'Arcane Knowledge', d:'Learn 4 arcane spells. Advantage on KNO rolls to recall lore.', arcane:4},
+    {k:'battle_mage', n:'Battle Mage', d:'Learn 2 arcane spells. You can cast in light armor and/or with a shield.', arcane:2},
+    {k:'empowered_spell', n:'Empowered Spell', d:'Learn 2 arcane spells. Free action: spend 1 ◆ to double a spell’s damage or duration.', arcane:2},
+    {k:'prepared_spell', n:'Prepared Spell', d:'Learn 2 arcane spells. After a Rest, prepare one: its first cast that day isn’t expended.', arcane:2},
+    {k:'quick_spell', n:'Quick Spell', d:'Learn 2 arcane spells. Once per Round, spend 1 ◆ to cast as a free action.', arcane:2},
+    {k:'magic_training', n:'Magic Training', d:'Learn 1 arcane spell. +1 to Knowledge, Will or Perception. Repeatable.', arcane:1, train:true}]},
+  light:{n:'Light', t:'Way of Light', tag:'Heart and Blessings', train:['CHA','WIL','VIT'], prio:['CHA','WIL','VIT','KNO','PER','AGL','STR','STE'],
+    gear:'An old staff and a health potion, OR an old weapon and padded armor', armor:'clothing', blue:1, feats:[
+    {k:'healer', n:'Healer', d:'Learn 2 blessings. When casting a blessing, spend 1 ◆ to double ♥ restored or remove a status (not K.O.) from you or a Near ally.', bless:2},
+    {k:'inner_light', n:'Inner Light', d:'Learn 2 blessings. Whenever you cast a blessing, you or a Near ally also recovers 2 ♥.', bless:2},
+    {k:'light_guardian', n:'Light Guardian', d:'Learn 2 blessings. Cast in light or medium armor and/or with a shield.', bless:2},
+    {k:'meditation', n:'Meditation', d:'Learn 2 blessings. Once per day, use your action to meditate or pray and recover 1 ◆.', bless:2},
+    {k:'priest', n:'Priest', d:'Learn 4 blessings. Advantage on CHA rolls to befriend or comfort people and animals.', bless:4},
+    {k:'pure_heart', n:'Pure Heart', d:'Learn 2 blessings. You and Near allies have Advantage on WIL rolls to resist Fear and K.O.', bless:2, pureHeart:true},
+    {k:'strong_spirit', n:'Strong Spirit', d:'Learn 2 blessings. +3 ♥.', bless:2, hp:3},
+    {k:'light_training', n:'Light Training', d:'Learn 1 blessing. +1 to Charisma, Will or Vitality. Repeatable.', bless:1, train:true}]},
+  wild:{n:'Wild', t:'Way of the Wild', tag:'Bow and Arrows', train:['PER','AGL','STE'], prio:['PER','AGL','STE','VIT','WIL','STR','KNO','CHA'],
+    gear:'An old bow/old boomerang, an old dagger/old short sword, padded armor, 12 arrows, a torch', armor:'padded', blue:0, feats:[
+    {k:'aim', n:'Aim', d:'On your Turn, use your reaction to aim: Advantage on your next ranged or thrown attack this Turn.'},
+    {k:'animal_friend', n:'Animal Friend', d:'A small animal or mount: fetch, scout, or grant Advantage on an Ability roll (again after a Rest or Short Rest).'},
+    {k:'double_shot', n:'Double Shot', d:'Once per Turn, spend 1 ◆ to make a second ranged or thrown attack.'},
+    {k:'monster_hunter', n:'Monster Hunter', d:'Spend 1 ◆ to mark a Monster: +1 to attack, parry and dodge against it and +1 damage, until the fight ends.'},
+    {k:'pathfinder', n:'Pathfinder', d:'Advantage on PER rolls to scout, track and forage. +2 inventory slots.', slots:2},
+    {k:'rugged', n:'Rugged', d:'+3 ♥ or +1 ◆. Endure HOT 1 and COLD 1.', hpst:true},
+    {k:'sharpshooter', n:'Sharpshooter', d:'+1 damage with ranged and thrown weapons; a roll of 2 is also a critical hit with them.'},
+    {k:'wild_training', n:'Wild Training', d:'+1 to Perception, Agility or Stealth. Repeatable.', train:true}]},
+  shadow:{n:'Shadow', t:'Way of the Shadow', tag:'Daggers and Cunning', train:['STE','AGL','PER'], prio:['STE','AGL','PER','CHA','WIL','KNO','VIT','STR'],
+    gear:'2 old daggers/old claws, 2 lockpicks, a slingshot, a rope', armor:'clothing', blue:0, feats:[
+    {k:'acrobat', n:'Acrobat', d:'+1 ◆. Advantage on rolls to climb, keep your balance and reduce fall damage.', st:1},
+    {k:'ambush', n:'Ambush', d:'Sneak attacks: +1 to your Stealth roll and +1D6 damage.'},
+    {k:'backstab', n:'Backstab', d:'Spend 1 ◆ to sneak attack a Monster that is aware of you (small weapon).'},
+    {k:'cunning_strike', n:'Cunning Strike', d:'+1 damage with small weapons; their critical hits deal triple damage.'},
+    {k:'dual_wielding', n:'Dual Wielding', d:'After a weapon attack, make a second attack on the same target with an off-hand small weapon (never a sneak attack).'},
+    {k:'rolling', n:'Rolling', d:'Spend 1 ◆ to dodge without using your reaction, or to repeat a failed roll to avoid a trap.'},
+    {k:'thief', n:'Thief', d:'Advantage on rolls to pick pockets or avoid traps. Your lockpicks never break.'},
+    {k:'shadow_training', n:'Shadow Training', d:'+1 to Stealth, Agility or Perception. Repeatable.', train:true}]},
+  song:{n:'Song', t:'Way of the Song', tag:'Art and Grace', train:['CHA','AGL','KNO'], prio:['CHA','AGL','KNO','PER','WIL','STE','VIT','STR'],
+    gear:'A musical instrument, an old rapier/old short sword, a slingshot', armor:'clothing', blue:0, feats:[
+    {k:'battle_song', n:'Battle Song', d:'Action, CHA roll: all Near allies deal +1 damage until the fight ends or you sing another song (instrument, no Silence).'},
+    {k:'campfire_song', n:'Campfire Song', d:'Short Rest, CHA roll: allies recover 5 ♥ or 1 ◆ (instrument, no Silence).'},
+    {k:'dancer', n:'Dancer', d:'In clothing (no armor): 2 reactions per Round. Advantage on rolls to dance.'},
+    {k:'inspiring_song', n:'Inspiring Song', d:'Action, CHA roll: give an ally a token they can return to repeat a failed roll (back after a Rest).'},
+    {k:'swordplay', n:'Swordplay', d:'+1 damage with finesse weapons; a roll of 2 is also a critical hit with one-handed melee weapons.'},
+    {k:'silver_tongue', n:'Silver Tongue', d:'Advantage on CHA rolls to persuade, lie or haggle; always sell items for at least 50%.'},
+    {k:'tempo', n:'Tempo', d:'−1 to initiative rolls. At the start of a Round, spend 1 ◆ to go first in initiative.', init:-1},
+    {k:'song_training', n:'Song Training', d:'+1 to Charisma, Agility or Knowledge. Repeatable.', train:true}]},
+  hammer:{n:'Hammer', t:'Way of the Hammer', tag:'Break and Repair', train:['STR','VIT','KNO'], prio:['STR','VIT','KNO','WIL','PER','AGL','CHA','STE'], radia:true,
+    gear:'A hammer, a torch, a flint, a rope', armor:'clothing', blue:0, feats:[
+    {k:'whack', n:'Whack', d:'Forgo your movement: your next heavy melee attack this Turn deals +1D4 damage.'},
+    {k:'brawn', n:'Brawn', d:'+3 ♥ or +1 ◆. Advantage on STR rolls to break, lift, pull or push.', hpst:true},
+    {k:'blacksmith', n:'Blacksmith', d:'Advantage on KNO rolls to build/repair. Once per day at a forge or campfire, KNO roll to craft, repair or sharpen (+1 damage for 1 day).'},
+    {k:'heavy_lifting', n:'Heavy Lifting', d:'A heavy weapon counts as a single equipped weapon. +4 inventory slots.', slots:4},
+    {k:'crafty', n:'Crafty', d:'Advantage on rolls to make or dismantle traps. After a failed roll, spend 1 ◆ to repeat it with Knowledge.'},
+    {k:'hardened', n:'Hardened', d:'+1 ⛊ while not wearing medium or heavy armor.', hardened:true},
+    {k:'crusher', n:'Crusher', d:'After a heavy melee hit, spend 1 ◆: knock the target prone or permanently reduce its ⛊ by 1.'},
+    {k:'hammer_training', n:'Hammer Training', d:'+1 to Strength, Vitality or Knowledge. Repeatable.', train:true}]},
+  shield:{n:'Shield', t:'Way of the Shield', tag:'Courage and Protection', train:['STR','WIL','VIT'], prio:['STR','WIL','VIT','AGL','PER','CHA','KNO','STE'], radia:true,
+    gear:'An old weapon of choice, an old shield, padded armor', armor:'padded', blue:0, feats:[
+    {k:'perfect_defense', n:'Perfect Defense', d:'Once per Round, with a shield, parry without using your reaction.'},
+    {k:'withstand', n:'Withstand', d:'After failing a parry, spend 1 ◆ to avoid all damage.'},
+    {k:'shield_surf', n:'Shield Surf', d:'Use your shield as a surfboard. Action + 1 ◆: surf to a Near Monster, knock it prone and attack with the shield (can’t be parried or dodged).'},
+    {k:'unbreakable', n:'Unbreakable', d:'+3 ♥. When you drop to 0 ♥ or less, you don’t suffer a Wound.', hp:3, noWound:true},
+    {k:'ironclad', n:'Ironclad', d:'In medium or heavy armor: can’t be knocked prone, no Disadvantage on STE and AGL.', ironclad:true},
+    {k:'bodyguard', n:'Bodyguard', d:'With a shield, spend 1 ◆: until your next Turn, become the target of attacks on Close allies.'},
+    {k:'shield_bash', n:'Shield Bash', d:'After a weapon hit, attack the same target with an off-hand shield.'},
+    {k:'shield_training', n:'Shield Training', d:'+1 to Strength, Will or Vitality. Repeatable.', train:true}]}
+};
+const FEAT = {};
+Object.entries(WAYS).forEach(([wk, w]) => w.feats.forEach(f => { f.id = wk + '.' + f.k; f.way = wk; FEAT[f.id] = f; }));
+
+const ARMORS = {
+  clothing:   {n:'Clothing / none', v:0, type:'clothing'},
+  elegant:    {n:'Elegant clothes (+1 CHA to persuade)', v:0, type:'clothing'},
+  winter:     {n:'Winter clothes (endure COLD 1)', v:0, type:'clothing'},
+  summer:     {n:'Summer clothes (endure HOT 1)', v:0, type:'clothing'},
+  mystic:     {n:'Mystic robe (+1 KNO to cast)', v:0, type:'clothing'},
+  priest:     {n:'Priest robe (+1 CHA to cast)', v:0, type:'clothing'},
+  padded:     {n:'Padded armor', v:1, type:'light'},
+  stealth:    {n:'Stealth gear (+1 STE to hide)', v:1, type:'light'},
+  fur:        {n:'Fur armor (endure COLD 2)', v:1, type:'light'},
+  breastplate:{n:'Breastplate', v:2, type:'medium'},
+  rubber:     {n:'Rubber armor (resist Thunder)', v:1, type:'medium'},
+  scale:      {n:'Scale armor (+1 STR to parry)', v:2, type:'medium'},
+  wooden:     {n:'Wooden armor (weak to Fire)', v:2, type:'medium'},
+  plate:      {n:'Plate armor (weak to Thunder)', v:3, type:'heavy'},
+  fireproof:  {n:'Fireproof armor (endure HOT 2, resist Fire)', v:1, type:'heavy'},
+  custom:     {n:'Custom…', v:0, type:'light'}
+};
+
+const ELEMENTS = ['Fire','Ice','Thunder','Earth','Wind','Water','Light','Darkness'];
+const INIT_MODES = {
+  roll:    'Rolls D12 once per Threat',
+  max:     'Maximum Threat: acts first + after every PC',
+  ultimate:'Ultimate Threat: acts first twice + after every PC',
+  crowd:   'Crowd: acts after every PC',
+  none:    'Doesn’t roll (reacts only)'
+};
+
+// Monster presets: t=Threat (number or 'X'), hp, ar=⛊, st=◆, ppc=+♥ per PC, hope=+HOPE to ♥
+const MONSTER_PRESETS = [
+  // Core Rulebook — regular monsters
+  {g:'Core · Monsters', n:'Bogoblin', t:1, hp:9, ar:0, st:0, f:'SNEAKY: −1 to PER rolls to spot it'},
+  {g:'Core · Monsters', n:'Grim-bogoblin', t:1, hp:13, ar:2, st:1, def:'SHIELD [4] parry', f:'Nightvision. BONES: heavy weapons +1 damage'},
+  {g:'Core · Monsters', n:'Vampire Bat', t:1, hp:7, ar:0, st:0, im:-1, f:'SWIFT: −1 initiative. FLUTTER: melee vs it at Disadvantage. Nightvision'},
+  {g:'Core · Monsters', n:'Wulfor', t:1, hp:8, ar:0, st:0, def:'DODGE [4]', f:'AFRAID OF FIRE: −1 damage to PCs holding fire. Keen senses, nightvision'},
+  {g:'Core · Monsters', n:'Lizalisk', t:1, hp:12, ar:1, st:1, im:-1, def:'DODGE [6]', f:'SWIFT: −1 initiative. Nightvision'},
+  {g:'Core · Monsters', n:'Ooze', t:1, hp:16, ar:0, st:1, f:'REGENERATION at the start of its Turn. Drops swallowed loot'},
+  {g:'Core · Monsters', n:'Calamor', t:1, hp:10, ar:1, st:1, f:'QUICK: −1 to dodge its attacks. FLUTTER. SUCTION (face hug)'},
+  {g:'Core · Monsters', n:'Borkor', t:2, hp:28, ar:1, st:1, f:'NO PAIN. JUGGERNAUT: parries vs it at Disadvantage'},
+  {g:'Core · Monsters', n:'Trollo', t:2, hp:25, ar:1, st:1, f:'VERY STRONG: STR 10. SAVAGE: −1 to dodge and parry its attacks'},
+  {g:'Core · Monsters', n:'Glaciator', t:2, hp:22, ar:3, st:1, f:'CRYSTAL: heavy weapons +2 damage. Blizzard'},
+  {g:'Core · Monsters', n:'Hornex', t:2, hp:15, ar:2, st:1, im:-1, f:'SWIFT: −1 initiative. FLIGHT: melee vs it at Disadvantage'},
+  {g:'Core · Monsters', n:'Toluro', t:2, hp:15, ar:3, st:1, def:'HARD SHELL [8] parry', f:'Clamp'},
+  {g:'Core · Monsters', n:'Weevern', t:2, hp:22, ar:1, st:2, f:'FLIGHT: melee vs it at Disadvantage. Snatch, Smoke Breath'},
+  {g:'Core · Monsters', n:'Tartalor', t:3, hp:40, ar:1, st:2, def:'PARRY [9]', f:'ONE-EYED: ranged attacks at its eye'},
+  {g:'Core · Monsters', n:'Wizzorb', t:3, hp:30, ar:0, st:3, def:'BARRIER [8] parry', f:'FLUTTER. MAGICPROOF: resists all elements. Drops a wand'},
+  {g:'Core · Monsters', n:'Dreadvines', t:3, hp:35, ar:2, st:2, f:'PLANT: resists Light, weak to Fire. SNAP: dodges vs it at Disadvantage'},
+  // Core Rulebook — bosses
+  {g:'Core · Bosses', n:'Boss-bogoblin', t:2, hp:35, ar:1, st:2, def:'PARRY [8]', f:'BOSSY: until the mob falls, melee and parries vs it at Disadvantage. Drops a large bronze chest'},
+  {g:'Core · Bosses', n:'Boss-bogoblin’s Mob', t:'X', hp:50, ar:0, st:0, init:'crowd', def:'MOB DODGE [4] (any number)', f:'CROWD: performs Brawl after every PC’s Turn'},
+  {g:'Core · Bosses', n:'Brutaur', t:3, hp:40, ar:1, st:2, def:'PARRY [8]', f:'PHASE 1. FIERCE: can’t be knocked prone; dodge, parry, STE vs it at Disadvantage'},
+  {g:'Core · Bosses', n:'Enraged Brutaur', t:'X', hp:10, ppc:5, ar:2, st:2, f:'PHASE 2 — RAGE: Threat = # PCs, +5 ♥ per PC'},
+  {g:'Core · Bosses', n:'Rokko’s Right Arm', t:3, hp:30, ar:3, st:2, f:'STONE: heavy weapons +2 damage. When an arm falls, the other gains +1 Threat'},
+  {g:'Core · Bosses', n:'Rokko’s Left Arm', t:3, hp:30, ar:3, st:2, f:'STONE: heavy weapons +2 damage. When an arm falls, the other gains +1 Threat'},
+  {g:'Core · Bosses', n:'Rokko’s Crystal', t:0, hp:25, ar:0, st:1, init:'none', f:'RETALIATION: takes a Turn every time it takes damage'},
+  {g:'Core · Bosses', n:'Dragor', t:'X', hp:15, ppc:15, ar:2, st:4, init:'max', f:'MAXIMUM THREAT. COLOSSAL. LEGENDARY: all Abilities 10 in opposed rolls'},
+  // Lands of Radia — regular monsters
+  {g:'Radia · Monsters', n:'Fungor', t:1, hp:9, ar:0, st:0, f:'Poison spores; Mush Pit; bursts into a poison cloud when killed'},
+  {g:'Radia · Monsters', n:'Bogus', t:1, hp:12, ar:0, st:1, f:'Random element (not Light/Dark). LEVITATION: melee at Disadvantage. Counterspell'},
+  {g:'Radia · Monsters', n:'Cursed Armor', t:1, hp:12, ar:3, st:0, f:'Resists Fire. Sneak attacks don’t ignore its ⛊. Guard (+3 ⛊)'},
+  {g:'Radia · Monsters', n:'Undero', t:1, hp:14, ar:2, st:1, f:'Crystal Grip (Freeze). Pickaxe Drill. Stoneskin (+4 ⛊)'},
+  {g:'Radia · Monsters', n:'Strafungor', t:2, hp:20, ar:1, st:2, def:'DODGE [6]', f:'Toxic spores (Poison + Confusion). Sprout, Merge'},
+  {g:'Radia · Monsters', n:'Arocknid', t:2, hp:20, ar:2, st:1, f:'Resists all elements. Walks on walls, can’t be knocked prone. Counterspell'},
+  {g:'Radia · Monsters', n:'Revok', t:2, hp:22, ar:2, st:1, def:'ROLLING DODGE [8]', f:'4+ damage from it = Stun. Rolling Charge'},
+  {g:'Radia · Monsters', n:'Land Shark', t:2, hp:18, ar:1, st:1, f:'−1 to dodge/parry it. Burrow. Drag Underground'},
+  {g:'Radia · Monsters', n:'Pendraug', t:2, hp:25, ar:1, st:1, f:'Regenerates 1 ♥ per Turn. Fear shriek, Pengu Hug'},
+  {g:'Radia · Monsters', n:'Scourge Knight', t:2, hp:20, ar:3, st:2, def:'KNIGHT PARRY [8] (+1 per other Close knight)', f:'Resists Fire. Darkfire (Burn + Fear)'},
+  {g:'Radia · Monsters', n:'Ogron', t:3, hp:40, ar:0, st:4, f:'Talks; CHA/KNO/PER 9; Disguise at will; parries vs it at Disadvantage'},
+  {g:'Radia · Monsters', n:'Mimic', t:3, hp:30, ar:2, st:2, def:'DODGE [6]', f:'PER to spot it auto-fails. Swallows weapons and Champions'},
+  {g:'Radia · Monsters', n:'Scarecrow', t:3, hp:35, ar:1, st:2, def:'DODGE [9]', f:'Every hit causes Fear. Weak to Fire. Heavy weapons +2'},
+  {g:'Radia · Monsters', n:'Ursor', t:3, hp:45, ar:0, st:0, f:'STR 10; parries vs it at Disadvantage. Bear Hug'},
+  // Lands of Radia — bosses
+  {g:'Radia · Bosses', n:'Mushroom King', t:3, hp:45, ar:1, st:6, f:'Starts with 1 fungor per 2 PCs. Phase 2 at 0 ♥ → Engorged'},
+  {g:'Radia · Bosses', n:'Engorged Mushroom King', t:'X', hp:10, ppc:5, ar:1, st:6, def:'FUNGOR PARRY [4+]', f:'Threat = # PCs. Absorb fungors: +1 Threat each. Parries vs it at Disadvantage'},
+  {g:'Radia · Bosses', n:'Oasis Worm', t:4, hp:60, ar:2, st:3, f:'Underground: targetable only after it surfaces. Dodge one of its attacks and it gets stuck'},
+  {g:'Radia · Bosses', n:'Djinni', t:'X', hp:0, ppc:10, ar:0, st:5, def:'DODJINNI [10] (any number, −1 each)', f:'Teleports at will. Not Dead Yet'},
+  {g:'Radia · Bosses', n:'Zoregast', t:'X', hp:55, ar:1, st:5, init:'max', def:'MAGIC SHIELD [11] parry', f:'MAXIMUM THREAT. Levitation; dodges vs him at Disadvantage. Counterspell strips armor/levitation/parry'},
+  {g:'Radia · Bosses', n:'Dinor', t:3, hp:60, ar:4, st:4, f:'Resists all elements; parries vs it at Disadvantage. Tail dies → −2 ⛊, +1 Threat'},
+  {g:'Radia · Bosses', n:'Dinor Tail', t:2, hp:35, ar:2, st:0, f:'Heavy weapons +2; ranged at Disadvantage'},
+  {g:'Radia · Bosses', n:'Tower Knight', t:3, hp:70, ar:3, st:4, f:'STR 10; can’t be knocked prone; parries vs it at Disadvantage. Shield breaks → +1 Threat'},
+  {g:'Radia · Bosses', n:'Giant Shield', t:2, hp:35, ar:6, st:1, def:'PARRY [10] any number (−1 each)', f:'An object; resists all elements'},
+  {g:'Radia · Bosses', n:'Vardas', t:'X', hp:30, hope:true, ar:3, st:6, def:'CUNNING DODGE [10] · PARRY [10]', f:'NEMESIS: Threat = # PCs. Abilities 10 in opposed rolls. Disarm: opposed STR at Disadvantage'},
+  {g:'Radia · Bosses', n:'True Scourge', t:'X', hp:55, ppc:10, ar:2, st:9, init:'ultimate', f:'ULTIMATE THREAT. Abilities 11. Resists all but Light. Ruin at 55/44/33/22/11/0 ♥'}
+];
+
+// ── state ──
+let rulesMode = 'cat';
+let bestiary = [];
+let editingChampId = null;
+let cbAbTouched = false;
+let editingMonsterId = null;
+const charRollMode = {};
+
+// ── dice ──
+function d(n) { return 1 + Math.floor(Math.random() * n); }
+function d12() { return d(12); }
+function rollNd(n, sides) { let t = 0; for (let i = 0; i < n; i++) t += d(sides); return t; }
+function catResolve(score, mode, autoFail) {
+  const a = d12(), b = d12();
+  let r = a, rolls = [a];
+  if (mode === 'adv') { rolls = [a, b]; r = Math.min(a, b); }
+  else if (mode === 'dis') { rolls = [a, b]; r = Math.max(a, b); }
+  const crit = r === 1, fumble = r === 12;
+  const ok = !autoFail && (crit || (!fumble && r <= score));
+  return { r, rolls, ok, crit: crit && !autoFail, fumble };
+}
+function combineMode(a, b) { // Advantage and Disadvantage cancel
+  const adv = (a === 'adv') + (b === 'adv'), dis = (a === 'dis') + (b === 'dis');
+  if (adv && dis) return 'normal'; if (adv) return 'adv'; if (dis) return 'dis'; return 'normal';
+}
+function verdictText(res, score) {
+  if (res.crit) return '✨ Critical success';
+  if (res.fumble) return '💀 Critical failure';
+  return res.ok ? `Success (≤ ${score})` : `Failure (> ${score})`;
+}
+
+// ════════════════════════════════════════════════════
+// RULES MODE
+// ════════════════════════════════════════════════════
+function setRules(mode) {
+  rulesMode = mode === 'classic' ? 'classic' : 'cat';
+  try { localStorage.setItem('Chronicles_rules', rulesMode); } catch (e) {}
+  applyRulesMode();
+  toast(rulesMode === 'cat' ? '✦ CAT rules on — D12 roll-under, ♥ ◆ ⛊' : 'Classic freeform rules on');
+}
+function applyRulesMode() {
+  document.body.classList.toggle('rules-cat', rulesMode === 'cat');
+  document.querySelectorAll('[data-rules]').forEach(b => b.classList.toggle('active', b.dataset.rules === rulesMode));
+  const best = document.querySelector('.nav-btn[data-tab="bestiary"]');
+  if (rulesMode !== 'cat' && best && best.classList.contains('active')) document.querySelector('.nav-btn[data-tab="characters"]').click();
+  const lbl = document.getElementById('pr-hint');
+  if (lbl) lbl.textContent = rulesMode === 'cat'
+    ? "Type each Champion's D12 result (they roll Advantage or Disadvantage themselves). Lowest goes first."
+    : "Type each player's d20 result — their Init Modifier is automatically added. Hit Apply to sort.";
+  renderInitiative();
+  renderChars();
+}
+
+// ════════════════════════════════════════════════════
+// CHAMPION BUILDER
+// ════════════════════════════════════════════════════
+function catOpt(v, label, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`; }
+
+function catInitBuilder() {
+  document.getElementById('cb-origin').innerHTML = Object.entries(ORIGINS).map(([k, o]) => catOpt(k, o.n)).join('');
+  document.getElementById('cb-kin').innerHTML =
+    '<optgroup label="Core Rulebook">' + Object.entries(KINS).filter(([, x]) => !x.radia).map(([k, x]) => catOpt(k, x.n)).join('') + '</optgroup>' +
+    '<optgroup label="Lands of Radia">' + Object.entries(KINS).filter(([, x]) => x.radia).map(([k, x]) => catOpt(k, x.n)).join('') + '</optgroup>';
+  document.getElementById('cb-way').innerHTML =
+    '<optgroup label="Core Rulebook">' + Object.entries(WAYS).filter(([, w]) => !w.radia).map(([k, w]) => catOpt(k, w.t)).join('') + '</optgroup>' +
+    '<optgroup label="Lands of Radia">' + Object.entries(WAYS).filter(([, w]) => w.radia).map(([k, w]) => catOpt(k, w.t)).join('') + '</optgroup>';
+  document.getElementById('cb-armor').innerHTML = Object.entries(ARMORS).map(([k, a]) => catOpt(k, a.n + (k === 'custom' ? '' : `  ·  ⛊${a.v} ${a.type}`))).join('');
+  document.getElementById('cb-abilities').innerHTML = ABIL.map(a =>
+    `<div class="cb-ab" title="${ABIL_NAME[a]}: ${ABIL_USE[a]}"><span class="cb-ab-name">${a}</span>` +
+    `<input type="number" id="cb-ab-${a}" min="5" max="10" value="7" oninput="cbAbTouched=true;catBuilderChanged()"/>` +
+    `<span class="cb-ab-pct" id="cb-pct-${a}"></span></div>`).join('');
+  catWayChanged(true);
+  catKinChanged();
+  catAutoAbilities();
+}
+
+function catKinChanged() {
+  const k = KINS[document.getElementById('cb-kin').value];
+  document.getElementById('cb-kin-desc').innerHTML = `<b>${esc(k.f)}:</b> ${esc(k.d)}`;
+  catBuilderChanged();
+}
+function catOriginChanged() {
+  const o = ORIGINS[document.getElementById('cb-origin').value];
+  document.getElementById('cb-origin-desc').textContent = o.d;
+}
+function catWayChanged(keepGear) {
+  const wk = document.getElementById('cb-way').value, w = WAYS[wk];
+  const fs = document.getElementById('cb-feat');
+  const prev = fs.value;
+  fs.innerHTML = w.feats.map(f => catOpt(f.id, f.n, f.id === prev)).join('');
+  document.getElementById('cb-gear').value = w.gear;
+  document.getElementById('cb-armor').value = w.armor;
+  document.getElementById('cb-way-tag').textContent = w.tag + (w.blue ? ' · Starting Zin: 3D6 + 1 blue Zin' : ' · Starting Zin: 3D6');
+  catFeatChanged();
+  if (!cbAbTouched && document.getElementById('cb-method').value === 'standard') catAutoAbilities();
+}
+function catFeatChanged() {
+  const f = FEAT[document.getElementById('cb-feat').value];
+  document.getElementById('cb-feat-desc').textContent = f ? f.d : '';
+  const wrap = document.getElementById('cb-choice-wrap'), sel = document.getElementById('cb-choice');
+  if (f && f.train) {
+    const w = WAYS[f.way];
+    sel.innerHTML = w.train.map(a => catOpt(a, '+1 ' + ABIL_NAME[a])).join('');
+    wrap.style.display = '';
+  } else if (f && f.hpst) {
+    sel.innerHTML = catOpt('hp', '+3 ♥ Hearts') + catOpt('st', '+1 ◆ Stamina');
+    wrap.style.display = '';
+  } else { wrap.style.display = 'none'; sel.innerHTML = ''; }
+  catBuilderChanged();
+}
+function catArmorChanged() {
+  document.getElementById('cb-armor-custom-wrap').style.display = document.getElementById('cb-armor').value === 'custom' ? '' : 'none';
+  catBuilderChanged();
+}
+function catAutoAbilities() {
+  const w = WAYS[document.getElementById('cb-way').value];
+  w.prio.forEach((a, i) => { document.getElementById('cb-ab-' + a).value = STD_ARRAY[i]; });
+  cbAbTouched = false;
+  document.getElementById('cb-method').value = 'standard';
+  catBuilderChanged();
+}
+function catRandomAbilities() {
+  const vals = [...STD_ARRAY];
+  for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [vals[i], vals[j]] = [vals[j], vals[i]]; }
+  ABIL.forEach((a, i) => { document.getElementById('cb-ab-' + a).value = vals[i]; });
+  document.getElementById('cb-method').value = 'standard';
+  cbAbTouched = true;
+  catBuilderChanged();
+  toast('🎲 ' + ABIL.map((a, i) => a + ' ' + vals[i]).join(' · '));
+}
+function catRollZin() {
+  const w = WAYS[document.getElementById('cb-way').value];
+  const roll = rollNd(3, 6);
+  document.getElementById('cb-zin').value = roll + (w.blue ? 10 : 0);
+  toast(`🎲 3D6 = ${roll} Zin${w.blue ? ' + 1 blue Zin (10)' : ''}`);
+}
+
+function catReadBase() {
+  const base = {};
+  ABIL.forEach(a => { base[a] = parseInt(document.getElementById('cb-ab-' + a).value) || 0; });
+  return base;
+}
+function catValidateBase(base, method) {
+  const vals = ABIL.map(a => base[a]);
+  if (method === 'free') return { ok: vals.every(v => v >= 1 && v <= 12), msg: 'Free entry — no limits checked (GM approved).' };
+  if (method === 'standard') {
+    const sorted = [...vals].sort((a, b) => b - a).join(',');
+    const ok = sorted === STD_ARRAY.join(',');
+    return { ok, msg: ok ? '✓ Uses the standard scores 9, 8, 8, 7, 7, 6, 6, 5' : '✗ Must use each of 9, 8, 8, 7, 7, 6, 6, 5 exactly once' };
+  }
+  const sum = vals.reduce((x, y) => x + y, 0), nines = vals.filter(v => v === 9).length;
+  const errs = [];
+  if (sum !== 56) errs.push(`${sum}/56 points`);
+  if (vals.some(v => v < 5 || v > 9)) errs.push('scores must be 5–9');
+  if (nines > 1) errs.push('only one 9');
+  return { ok: !errs.length, msg: errs.length ? '✗ ' + errs.join(' · ') : '✓ 56/56 points, all scores 5–9' };
+}
+
+function catArmorInfo(cat) {
+  const a = ARMORS[cat.armorKey] || ARMORS.clothing;
+  if (cat.armorKey === 'custom') return { n: cat.armorName || 'Custom armor', v: parseInt(cat.armorVal) || 0, type: cat.armorType || 'light' };
+  return { n: a.n.replace(/ \(.*\)$/, ''), v: a.v, type: a.type };
+}
+
+function catDerive(cat) {
+  const ab = { ...cat.base };
+  let hp = 0, st = 0, slots = 0, arcane = 0, bless = 0, init = 0, hardened = false, noWound = false, ironclad = false, pureHeart = false;
+  const kin = KINS[cat.kin] || {};
+  hp += kin.hp || 0; st += kin.st || 0; arcane += kin.arcane || 0; bless += kin.bless || 0;
+  (cat.feats || []).forEach(fe => {
+    const F = FEAT[fe.id]; if (!F) return;
+    hp += F.hp || 0; st += F.st || 0; slots += F.slots || 0; arcane += F.arcane || 0; bless += F.bless || 0; init += F.init || 0;
+    if (F.hardened) hardened = true; if (F.noWound) noWound = true; if (F.ironclad) ironclad = true; if (F.pureHeart) pureHeart = true;
+    if (F.train && fe.choice && ab[fe.choice] != null) ab[fe.choice] = Math.min(10, ab[fe.choice] + 1);
+    if (F.hpst) { if (fe.choice === 'st') st += 1; else hp += 3; }
+  });
+  hp += 3 * (parseInt(cat.heartStones) || 0);
+  st += parseInt(cat.staminaStones) || 0;
+  const armor = catArmorInfo(cat);
+  let armorVal = armor.v + (hardened && !['medium', 'heavy'].includes(armor.type) ? 1 : 0);
+  return {
+    ab, armor, armorVal, noWound, ironclad, pureHeart, init, arcane, bless,
+    maxHp: Math.min(35, 10 + (ab.VIT || 0) + hp),
+    maxSt: Math.min(8, 3 + st),
+    slots: 2 * (ab.STR || 0) + slots + (parseInt(cat.extraSlots) || 0)
+  };
+}
+
+function catReadBuilder() {
+  const featId = document.getElementById('cb-feat').value;
+  const choice = document.getElementById('cb-choice').value || null;
+  return {
+    origin: document.getElementById('cb-origin').value,
+    kin: document.getElementById('cb-kin').value,
+    way: document.getElementById('cb-way').value,
+    method: document.getElementById('cb-method').value,
+    base: catReadBase(),
+    feats: [{ id: featId, choice }],
+    armorKey: document.getElementById('cb-armor').value,
+    armorVal: parseInt(document.getElementById('cb-armor-custom').value) || 0,
+    armorName: document.getElementById('cb-armor-custom-name').value.trim(),
+    gear: document.getElementById('cb-gear').value.trim(),
+    zin: parseInt(document.getElementById('cb-zin').value) || 0,
+    hope: Math.max(0, parseInt(document.getElementById('cb-hope').value) || 1)
+  };
+}
+
+function catBuilderChanged() {
+  if (!document.getElementById('cb-way')) return;
+  const cat = catReadBuilder();
+  const v = catValidateBase(cat.base, cat.method);
+  const st = document.getElementById('cb-ab-status');
+  st.textContent = v.msg; st.className = 'cb-status ' + (v.ok ? 'ok' : 'bad');
+  const dv = catDerive(cat);
+  ABIL.forEach(a => {
+    const p = document.getElementById('cb-pct-' + a);
+    const sc = dv.ab[a];
+    if (p) p.textContent = (sc !== cat.base[a] ? `→${sc} · ` : '') + Math.round(Math.max(1, Math.min(11, sc)) / 12 * 100) + '%';
+  });
+  const kin = KINS[cat.kin];
+  const auraWarn = cat.kin === 'aura' && characters.some(c => c.cat && c.cat.kin === 'aura' && c.id !== editingChampId)
+    ? '<div class="cb-warn">⚠ Only one Champion in the party may be an Aura.</div>' : '';
+  document.getElementById('cb-derived').innerHTML =
+    `<div class="cb-dv"><span>♥ Hearts</span><b>${dv.maxHp}</b><em>10 + VIT${dv.maxHp - 10 - dv.ab.VIT ? ' + ' + (dv.maxHp - 10 - dv.ab.VIT) : ''}</em></div>` +
+    `<div class="cb-dv"><span>◆ Stamina</span><b>${dv.maxSt}</b><em>3${dv.maxSt > 3 ? ' + ' + (dv.maxSt - 3) : ''}</em></div>` +
+    `<div class="cb-dv"><span>⛊ Armor</span><b>${dv.armorVal}</b><em>${esc(dv.armor.type)}</em></div>` +
+    `<div class="cb-dv"><span>Slots</span><b>${dv.slots}</b><em>2 × STR</em></div>` +
+    `<div class="cb-dv"><span>Spells</span><b>${dv.arcane + dv.bless}</b><em>${dv.arcane} arcane · ${dv.bless} bless.</em></div>` +
+    `<div class="cb-dv"><span>Initiative</span><b>${dv.init ? dv.init : '±0'}</b><em>D12, low first</em></div>` + auraWarn;
+}
+
+function catSyncCharFields(c) {
+  const dv = catDerive(c.cat);
+  const w1 = WAYS[c.cat.way], w2 = c.cat.way2 ? WAYS[c.cat.way2] : null;
+  c.cls = w2 ? `Way of the ${w2.n} ${w1.n}` : w1.t;
+  c.race = (KINS[c.cat.kin] || {}).n || '—';
+  c.level = String(c.cat.hope);
+  c.maxhp = dv.maxHp;
+  if (c.hp > c.maxhp) c.hp = c.maxhp;
+  c.cat.stamina = Math.min(c.cat.stamina == null ? dv.maxSt : c.cat.stamina, dv.maxSt);
+  c.stats = ABIL.map(a => ({ name: a, val: String(dv.ab[a]), mod: '' }));
+  return dv;
+}
+
+function catSaveChampion() {
+  const name = document.getElementById('cb-name').value.trim();
+  if (!name) { toast('⚠ Name is required', true); return; }
+  const cat = catReadBuilder();
+  const v = catValidateBase(cat.base, cat.method);
+  if (!v.ok) { toast('⚠ Ability scores: ' + v.msg.replace(/^✗ /, ''), true); return; }
+  const notes = document.getElementById('cb-notes').value.trim();
+  if (editingChampId != null) {
+    const c = characters.find(x => x.id === editingChampId);
+    if (c) {
+      const old = c.cat;
+      // keep advancement feats beyond the first, and in-play state
+      cat.feats = [cat.feats[0], ...(old.feats || []).slice(1)];
+      Object.assign(cat, { way2: old.way2 || null, boon: !!old.boon, stamina: old.stamina, status: old.status || [], heartStones: old.heartStones || 0, staminaStones: old.staminaStones || 0, extraSlots: old.extraSlots || 0, spells: old.spells || '' });
+      c.name = name; c.notes = notes; c.cat = cat;
+      catSyncCharFields(c);
+      toast('✦ Champion updated');
+    }
+    catCancelEdit(true);
+  } else {
+    Object.assign(cat, { way2: null, boon: false, status: [], heartStones: 0, staminaStones: 0, extraSlots: 0, spells: '' });
+    const c = { id: Date.now(), name, notes, expanded: true, hp: 0, cat };
+    const dv = catSyncCharFields(c);
+    c.hp = dv.maxHp; c.cat.stamina = dv.maxSt;
+    characters.unshift(c);
+    catResetBuilder();
+    toast(`✦ ${name} rises as a Champion`);
+  }
+  renderChars(); scheduleSave();
+}
+
+function catResetBuilder() {
+  ['cb-name', 'cb-notes', 'cb-armor-custom-name'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cb-zin').value = '';
+  document.getElementById('cb-hope').value = 1;
+  document.getElementById('cb-armor-custom').value = 0;
+  catWayChanged(); catAutoAbilities(); catArmorChanged();
+}
+
+function catEditChampion(id) {
+  const c = characters.find(x => x.id === id); if (!c || !c.cat) return;
+  editingChampId = id;
+  const k = c.cat;
+  document.getElementById('cb-name').value = c.name;
+  document.getElementById('cb-origin').value = k.origin; catOriginChanged();
+  document.getElementById('cb-kin').value = k.kin;
+  document.getElementById('cb-way').value = k.way; catWayChanged();
+  document.getElementById('cb-feat').value = k.feats[0] ? k.feats[0].id : '';
+  catFeatChanged();
+  if (k.feats[0] && k.feats[0].choice) document.getElementById('cb-choice').value = k.feats[0].choice;
+  document.getElementById('cb-method').value = k.method || 'standard';
+  ABIL.forEach(a => document.getElementById('cb-ab-' + a).value = k.base[a]);
+  cbAbTouched = true;
+  document.getElementById('cb-armor').value = k.armorKey;
+  document.getElementById('cb-armor-custom').value = k.armorVal || 0;
+  document.getElementById('cb-armor-custom-name').value = k.armorName || '';
+  document.getElementById('cb-gear').value = k.gear || '';
+  document.getElementById('cb-zin').value = k.zin || 0;
+  document.getElementById('cb-hope').value = k.hope;
+  document.getElementById('cb-notes').value = c.notes || '';
+  catArmorChanged(); catKinChanged();
+  document.getElementById('cb-submit').textContent = '✦ Save Champion';
+  document.getElementById('cb-cancel').style.display = '';
+  document.getElementById('cb-title').textContent = 'Edit Champion — ' + c.name;
+  document.getElementById('cat-builder').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function catCancelEdit(silent) {
+  editingChampId = null;
+  document.getElementById('cb-submit').textContent = '✦ Create Champion';
+  document.getElementById('cb-cancel').style.display = 'none';
+  document.getElementById('cb-title').textContent = 'Make a Champion';
+  catResetBuilder();
+  if (!silent) toast('Edit cancelled');
+}
+
+function catGrantFirstBoon() {
+  const champs = characters.filter(c => c.cat);
+  if (!champs.length) { toast('⚠ Create a Champion first', true); return; }
+  const pick = champs[d(champs.length) - 1];
+  pick.cat.boon = true;
+  renderChars(); scheduleSave();
+  toast(`🎲 The Spirits favor ${pick.name} — they start with the BOON`);
+}
+
+// ── Champion card actions ──
+function catChar(id) { return characters.find(c => c.id === id && c.cat); }
+function catSetRollMode(id, mode) { charRollMode[id] = mode; renderChars(); }
+function catRollAbility(id, a) {
+  const c = catChar(id); if (!c) return;
+  const dv = catDerive(c.cat), score = dv.ab[a];
+  const st = c.cat.status || [];
+  let auto = 'normal', why = [];
+  Object.entries(STATUS_DIS).forEach(([s, abs]) => { if (st.includes(s) && abs.includes(a)) { auto = 'dis'; why.push(s); } });
+  if (!dv.ironclad && dv.armor.type === 'heavy' && (a === 'STE' || a === 'AGL')) { auto = 'dis'; why.push('heavy armor'); }
+  if (!dv.ironclad && dv.armor.type === 'medium' && a === 'STE') { auto = 'dis'; why.push('medium armor'); }
+  const mode = combineMode(charRollMode[id] || 'normal', auto);
+  const res = catResolve(score, mode, st.includes('K.O.'));
+  const label = mode === 'adv' ? ' (Advantage)' : mode === 'dis' ? ' (Disadvantage)' : '';
+  const el = document.getElementById('cat-roll-' + id);
+  if (el) el.innerHTML = `<b>${a} ${score}</b>${label}: rolled ${res.rolls.length > 1 ? '[' + res.rolls.join(', ') + '] → ' : ''}<b>${res.r}</b> — ` +
+    `<span class="${res.ok ? 'ok' : 'bad'}">${st.includes('K.O.') ? 'K.O. — automatic failure' : verdictText(res, score)}</span>` +
+    (why.length ? `<em> · Disadvantage from ${esc(why.join(', '))}</em>` : '');
+  addToHistory(`${c.name.split(' ')[0]} ${a}`, res.r, 0, res.rolls);
+}
+function catAdjustHearts(id, sign) {
+  const c = catChar(id); if (!c) return;
+  const inp = document.getElementById('hp-input-' + id);
+  const v = Math.abs(parseInt(inp ? inp.value : 1) || 0);
+  const wil = catDerive(c.cat).ab.WIL;
+  c.hp = sign > 0 ? Math.min(c.maxhp, c.hp + v) : c.hp - v;
+  if (sign < 0 && c.hp <= 0) {
+    if (-c.hp > wil) { catAddStatus(c.cat, 'K.O.'); toast(`💀 ${c.name} is at ${c.hp} ♥ — beyond WIL ${wil}: K.O.`, true); }
+    else toast(`⚠ ${c.name} at ${c.hp} ♥: Wound + Will roll (≤ ${wil}) or K.O.`, true);
+    if (!catDerive(c.cat).noWound) catAddStatus(c.cat, 'Wound');
+  }
+  renderChars(); scheduleSave();
+}
+function catAddStatus(cat, s) { cat.status = cat.status || []; if (cat.status.includes(s)) return false; cat.status.push(s); return true; }
+function catToggleStatus(id, s) {
+  const c = catChar(id); if (!c) return;
+  c.cat.status = c.cat.status || [];
+  if (c.cat.status.includes(s)) c.cat.status = c.cat.status.filter(x => x !== s); else c.cat.status.push(s);
+  renderChars(); scheduleSave();
+}
+function catSetStamina(id, n) {
+  const c = catChar(id); if (!c) return;
+  const max = catDerive(c.cat).maxSt;
+  c.cat.stamina = (c.cat.stamina === n) ? n - 1 : Math.max(0, Math.min(max, n));
+  renderChars(); scheduleSave();
+}
+function catHope(id, delta) {
+  const c = catChar(id); if (!c) return;
+  const before = Math.floor(c.cat.hope / 4);
+  c.cat.hope = Math.max(0, c.cat.hope + delta);
+  c.level = String(c.cat.hope);
+  if (delta > 0 && Math.floor(c.cat.hope / 4) > before) toast(`✦ HOPE ${c.cat.hope} — ${c.name} can make an Advancement!`);
+  renderChars(); scheduleSave();
+}
+function catToggleBoon(id) { const c = catChar(id); if (!c) return; c.cat.boon = !c.cat.boon; renderChars(); scheduleSave(); }
+function catRest(id) {
+  const c = catChar(id); if (!c) return;
+  const dv = catDerive(c.cat);
+  c.hp = c.maxhp; c.cat.stamina = dv.maxSt;
+  const st = c.cat.status || [];
+  let msg = `🌙 ${c.name} rests: all ♥ and ◆ restored, spells recharged.`;
+  if (st.includes('K.O.')) { c.cat.status = st.filter(s => s !== 'K.O.'); msg += ' K.O. removed.'; }
+  else if (st.length) msg += ` Remove ${c.cat.kin === 'aura' ? '2 status effects' : '1 status effect'} (tap a chip).`;
+  renderChars(); scheduleSave(); toast(msg);
+}
+function catStones(id, kind, delta) {
+  const c = catChar(id); if (!c) return;
+  const key = kind === 'heart' ? 'heartStones' : 'staminaStones';
+  c.cat[key] = Math.max(0, (c.cat[key] || 0) + delta);
+  const dv = catSyncCharFields(c);
+  if (delta > 0) { if (kind === 'heart') c.hp = Math.min(c.maxhp, c.hp + 3); else c.cat.stamina = Math.min(dv.maxSt, c.cat.stamina + 1); }
+  renderChars(); scheduleSave();
+}
+function catAdvWayChanged(id) {
+  const c = catChar(id); if (!c) return;
+  const wk = document.getElementById('adv-way-' + id).value;
+  const fs = document.getElementById('adv-feat-' + id);
+  const owned = new Set(c.cat.feats.map(f => f.id));
+  fs.innerHTML = WAYS[wk].feats.filter(f => f.train || !owned.has(f.id)).map(f => catOpt(f.id, f.n)).join('');
+  catAdvFeatChanged(id);
+}
+function catAdvFeatChanged(id) {
+  const f = FEAT[document.getElementById('adv-feat-' + id).value];
+  const sel = document.getElementById('adv-choice-' + id);
+  const desc = document.getElementById('adv-desc-' + id);
+  if (desc) desc.textContent = f ? f.d : '';
+  if (f && f.train) { sel.innerHTML = WAYS[f.way].train.map(a => catOpt(a, '+1 ' + a)).join(''); sel.style.display = ''; }
+  else if (f && f.hpst) { sel.innerHTML = catOpt('hp', '+3 ♥') + catOpt('st', '+1 ◆'); sel.style.display = ''; }
+  else { sel.innerHTML = ''; sel.style.display = 'none'; }
+}
+function catAddFeat(id) {
+  const c = catChar(id); if (!c) return;
+  const fid = document.getElementById('adv-feat-' + id).value;
+  const F = FEAT[fid]; if (!F) return;
+  if (F.way !== c.cat.way && F.way !== c.cat.way2) {
+    if (c.cat.way2) { toast('⚠ A Champion can follow at most 2 Ways', true); return; }
+    c.cat.way2 = F.way;
+  }
+  if (!F.train && c.cat.feats.some(f => f.id === fid)) { toast('⚠ Feat already known', true); return; }
+  const choice = document.getElementById('adv-choice-' + id).value || null;
+  c.cat.feats.push({ id: fid, choice });
+  const before = c.maxhp;
+  const dv = catSyncCharFields(c);
+  if (c.maxhp > before) c.hp += c.maxhp - before;
+  renderChars(); scheduleSave();
+  toast(`✦ ${c.name} learns ${F.n}${choice && F.train ? ' (+1 ' + choice + ')' : ''}`);
+}
+function catRemoveFeat(id, idx) {
+  const c = catChar(id); if (!c || idx === 0) return;
+  const removed = c.cat.feats.splice(idx, 1)[0];
+  if (c.cat.way2 && !c.cat.feats.some(f => FEAT[f.id] && FEAT[f.id].way === c.cat.way2)) c.cat.way2 = null;
+  catSyncCharFields(c);
+  renderChars(); scheduleSave();
+  toast('Removed ' + ((FEAT[removed.id] || {}).n || 'feat'));
+}
+function catSetField(id, field, val) {
+  const c = catChar(id); if (!c) return;
+  c.cat[field] = field === 'zin' || field === 'extraSlots' ? (parseInt(val) || 0) : val;
+  if (field === 'extraSlots') catSyncCharFields(c);
+  scheduleSave();
+  if (field === 'extraSlots') renderChars();
+}
+
+function catPips(n, max, onclickFn) {
+  let h = '';
+  for (let i = 1; i <= max; i++) h += `<span class="cat-pip${i <= n ? ' on' : ''}"${onclickFn ? ` onclick="${onclickFn(i)};event.stopPropagation()"` : ''} title="${i}">◆</span>`;
+  return h;
+}
+function catStatusChips(list, onclickFn, all) {
+  const src = all ? STATUSES : (list || []);
+  return src.map(s => `<span class="cat-chip${(list || []).includes(s) ? ' on' : ''}${s === 'K.O.' ? ' ko' : ''}" title="${esc(STATUS_TIP[s] || '')}"${onclickFn ? ` onclick="${onclickFn(s)};event.stopPropagation()"` : ''}>${esc(s)}</span>`).join('');
+}
+
+function catRenderCard(c) {
+  const k = c.cat, dv = catDerive(k);
+  const p = Math.max(0, Math.min(100, (c.hp / c.maxhp) * 100));
+  const kin = KINS[k.kin] || {}, origin = ORIGINS[k.origin] || {};
+  const advEarned = Math.floor(k.hope / 4), advTaken = Math.max(0, k.feats.length - 1);
+  const nextAdv = (advEarned + 1) * 4;
+  const meta = `${esc(kin.n || '')} · ${esc(c.cls)} · HOPE ${k.hope}`;
+  const neg = c.hp <= 0 ? ` <span class="cat-neg">${c.hp <= 0 && -c.hp > dv.ab.WIL ? 'K.O.' : 'Will roll!'}</span>` : '';
+  if (!c.expanded) {
+    return `<div class="char-card cat-card" onclick="toggleChar(${c.id})">
+      <div class="char-header"><div><div class="char-name">${esc(c.name)}${k.boon ? ' <span class="cat-boon on">BOON</span>' : ''}</div><div class="char-meta">${meta}</div></div><div class="char-badge">View</div></div>
+      <div class="char-body">
+        <div data-char-minihp="${c.id}"><div class="hp-bar"><div class="hp-fill" style="width:${p}%"></div></div></div>
+        <div class="cat-mini"><span>♥ ${c.hp}/${c.maxhp}${neg}</span><span class="cat-pips">${catPips(k.stamina, dv.maxSt)}</span><span>⛊ ${dv.armorVal}</span></div>
+        <div class="cat-abmini">${ABIL.map(a => `<span>${a} <b>${dv.ab[a]}</b></span>`).join('')}</div>
+        ${(k.status || []).length ? `<div class="cat-chips">${catStatusChips(k.status)}</div>` : ''}
+      </div></div>`;
+  }
+  const mode = charRollMode[c.id] || 'normal';
+  const featRows = k.feats.map((fe, i) => {
+    const F = FEAT[fe.id]; if (!F) return '';
+    const extra = fe.choice ? (F.train ? ` (+1 ${fe.choice})` : fe.choice === 'st' ? ' (+1 ◆)' : ' (+3 ♥)') : '';
+    return `<div class="cat-feat"><b>${esc(F.n)}${extra}</b> <span class="cat-way-tag">${esc(WAYS[F.way].n)}</span>${i > 0 ? ` <button class="cat-x" onclick="catRemoveFeat(${c.id},${i});event.stopPropagation()" title="Remove feat">✕</button>` : ''}<div>${esc(F.d)}</div></div>`;
+  }).join('');
+  const advWays = k.way2 ? [k.way, k.way2] : Object.keys(WAYS);
+  const advWayOpts = advWays.map(w => catOpt(w, (w === k.way || w === k.way2 ? '' : 'New Way: ') + WAYS[w].t, w === k.way)).join('');
+  return `<div class="char-card expanded cat-card" onclick="toggleChar(${c.id})">
+    <div class="char-header"><div><div class="char-name">${esc(c.name)}</div><div class="char-meta">${meta} · ${esc(origin.n || '')}</div></div><div class="char-badge">Close</div></div>
+    <div class="char-body" onclick="event.stopPropagation()">
+      <div class="cat-rollbar"><span>Tap an Ability to roll D12 (≤ score succeeds)</span>
+        <span class="cat-seg">${['normal', 'adv', 'dis'].map(m => `<button class="${mode === m ? 'on' : ''}" onclick="catSetRollMode(${c.id},'${m}')">${m === 'normal' ? 'Normal' : m === 'adv' ? 'Advantage' : 'Disadvantage'}</button>`).join('')}</span></div>
+      <div class="stats-row cat-abgrid">${ABIL.map(a => `<button class="stat-box cat-ab" onclick="catRollAbility(${c.id},'${a}')" title="${ABIL_NAME[a]}: ${ABIL_USE[a]}"><span class="stat-label">${a}</span><span class="stat-val">${dv.ab[a]}</span><span class="stat-mod">${Math.round(Math.min(11, dv.ab[a]) / 12 * 100)}%</span></button>`).join('')}</div>
+      <div class="cat-rollout" id="cat-roll-${c.id}"></div>
+      <div data-char-hp="${c.id}"><div class="hp-bar-wrap"><div class="hp-label"><span>♥ Hearts${neg}</span><span>${c.hp}/${c.maxhp}</span></div><div class="hp-bar"><div class="hp-fill" style="width:${p}%"></div></div></div></div>
+      <div class="hp-editor">
+        <input type="number" id="hp-input-${c.id}" value="1" min="1"/>
+        <button class="btn btn-ghost" onclick="catAdjustHearts(${c.id},1)">Heal +</button>
+        <button class="btn btn-danger" onclick="catAdjustHearts(${c.id},-1)">Dmg −</button>
+      </div>
+      <div class="cat-line"><span class="cat-lbl">◆ Stamina</span><span class="cat-pips big">${catPips(k.stamina, dv.maxSt, i => `catSetStamina(${c.id},${i})`)}</span><span class="cat-dim">${k.stamina}/${dv.maxSt}</span></div>
+      <div class="cat-facts">
+        <div><span>⛊ Armor</span><b>${dv.armorVal}</b><em>${esc(dv.armor.n)} (${esc(dv.armor.type)})</em></div>
+        <div><span>Slots</span><b>${dv.slots}</b><em><input type="number" value="${k.extraSlots || 0}" onchange="catSetField(${c.id},'extraSlots',this.value)" title="Extra slots (backpack, mount…)"/> extra</em></div>
+        <div><span>Zin</span><b><input type="number" value="${k.zin || 0}" onchange="catSetField(${c.id},'zin',this.value)"/></b><em>100 green = 10 blue = 1 red</em></div>
+        <div><span>Spells</span><b>${dv.arcane + dv.bless}</b><em>${dv.arcane} arcane · ${dv.bless} blessings</em></div>
+        <div><span>Initiative</span><b>${dv.init || '±0'}</b><em>D12, lowest first</em></div>
+        <div><span>HOPE</span><b><button class="cat-mini-btn" onclick="catHope(${c.id},-1)">−</button> ${k.hope} <button class="cat-mini-btn" onclick="catHope(${c.id},1)">+</button></b><em>next Advancement at ${nextAdv}</em></div>
+      </div>
+      <div class="cat-line"><span class="cat-lbl">Status</span><span class="cat-chips">${catStatusChips(k.status, s => `catToggleStatus(${c.id},'${s}')`, true)}</span></div>
+      <div class="cat-line">
+        <button class="cat-boon${k.boon ? ' on' : ''}" onclick="catToggleBoon(${c.id})" title="Critical success, save a Champion from K.O. (+1D12 ♥), or recover all ◆. Once per Session.">${k.boon ? '★ BOON' : '☆ No BOON'}</button>
+        <button class="btn btn-ghost" onclick="catRest(${c.id})" style="font-size:.6rem">🌙 Rest</button>
+        <span class="cat-dim">Stones:</span>
+        <button class="cat-mini-btn" onclick="catStones(${c.id},'heart',1)" title="Attune a Heart Stone (+3 ♥)">+♥ Stone (${k.heartStones || 0})</button>
+        <button class="cat-mini-btn" onclick="catStones(${c.id},'stamina',1)" title="Attune a Stamina Stone (+1 ◆)">+◆ Stone (${k.staminaStones || 0})</button>
+      </div>
+      <div class="cat-sub">Kin feat</div>
+      <div class="cat-feat"><b>${esc(kin.f || '')}</b> <span class="cat-way-tag">${esc(kin.n || '')}</span><div>${esc(kin.d || '')}</div></div>
+      <div class="cat-sub">Feats ${advEarned > advTaken ? `<span class="cat-adv">✦ ${advEarned - advTaken} Advancement${advEarned - advTaken > 1 ? 's' : ''} available</span>` : ''}</div>
+      ${featRows}
+      <div class="cat-advrow">
+        <select id="adv-way-${c.id}" onchange="catAdvWayChanged(${c.id})">${advWayOpts}</select>
+        <select id="adv-feat-${c.id}" onchange="catAdvFeatChanged(${c.id})"></select>
+        <select id="adv-choice-${c.id}" style="display:none"></select>
+        <button class="btn btn-ghost" onclick="catAddFeat(${c.id})" style="font-size:.6rem">+ Add Feat</button>
+        <div class="cat-dim" id="adv-desc-${c.id}" style="flex-basis:100%"></div>
+      </div>
+      ${k.gear ? `<div class="cat-sub">Gear</div><div class="cat-gear">${esc(k.gear)}</div>` : ''}
+      ${c.notes ? `<div class="char-notes">${marked.parse(c.notes)}</div>` : ''}
+      <div class="char-actions">
+        <button class="btn btn-ghost" onclick="catEditChampion(${c.id})" style="font-size:.6rem">✎ Edit in Builder</button>
+        <button class="btn btn-danger" onclick="deleteCharacter(${c.id})">✕ Remove</button>
+      </div>
+    </div></div>`;
+}
+function catAfterRenderChars() {
+  characters.forEach(c => { if (c.cat && c.expanded && document.getElementById('adv-way-' + c.id)) catAdvWayChanged(c.id); });
+}
+
+function catSheetMarkdown(c) {
+  const k = c.cat, dv = catDerive(k), kin = KINS[k.kin] || {};
+  const feats = k.feats.map(fe => { const F = FEAT[fe.id]; return F ? `- **${F.n}**${fe.choice ? (F.train ? ` (+1 ${fe.choice})` : fe.choice === 'st' ? ' (+1 ◆)' : ' (+3 ♥)') : ''}: ${F.d}` : ''; }).join('\n');
+  return `**Origin:** ${(ORIGINS[k.origin] || {}).n || '—'} · **HOPE:** ${k.hope}${k.boon ? ' · **BOON**' : ''}\n\n` +
+    `**Hearts:** ${c.hp}/${c.maxhp} · **Stamina:** ${k.stamina}/${dv.maxSt} · **Armor:** ${dv.armorVal} (${dv.armor.n}) · **Slots:** ${dv.slots} · **Zin:** ${k.zin || 0}\n\n` +
+    `**Kin feat — ${kin.f}:** ${kin.d}\n\n**Feats**\n${feats}\n\n` +
+    (k.gear ? `**Gear:** ${k.gear}\n\n` : '') +
+    ((k.status || []).length ? `**Status:** ${k.status.join(', ')}\n\n` : '');
+}
+
+// ════════════════════════════════════════════════════
+// DICE TAB — D12 ability roll
+// ════════════════════════════════════════════════════
+function catQuickRoll() {
+  const score = parseInt(document.getElementById('q12-score').value) || 7;
+  const mode = document.getElementById('q12-mode').value;
+  const res = catResolve(score, mode, false);
+  const el = document.getElementById('dice-result');
+  const cls = res.crit ? 'result-nat20' : res.fumble ? 'result-nat1' : '';
+  el.innerHTML = `<div class="result-die-label">D12 vs ${score}${mode === 'adv' ? ' · Advantage' : mode === 'dis' ? ' · Disadvantage' : ''}</div>` +
+    `<div class="result-number ${cls}">${res.r}</div>` +
+    (res.rolls.length > 1 ? `<div class="result-breakdown">[${res.rolls.join(', ')}] keep ${mode === 'adv' ? 'lower' : 'higher'}</div>` : '') +
+    `<div class="result-label ${res.ok ? 'nat20-label' : 'nat1-label'}">${verdictText(res, score)}</div>`;
+  addToHistory(`D12≤${score}${mode === 'adv' ? ' adv' : mode === 'dis' ? ' dis' : ''}`, res.r, 0, res.rolls);
+}
+
+// ════════════════════════════════════════════════════
+// BESTIARY — MONSTER BUILDER
+// ════════════════════════════════════════════════════
+function catPCCount() {
+  const inp = document.getElementById('enc-pcs');
+  const manual = inp ? parseInt(inp.value) : NaN;
+  if (!isNaN(manual) && manual > 0) return manual;
+  const inEnc = combatants.filter(c => c.type !== 'monster').length;
+  if (inEnc) return inEnc;
+  return Math.max(1, characters.filter(c => c.cat).length);
+}
+function catPartyHope() {
+  const inp = document.getElementById('enc-hope');
+  const v = inp ? parseInt(inp.value) : NaN;
+  if (!isNaN(v)) return v;
+  const h = characters.filter(c => c.cat).map(c => c.cat.hope);
+  return h.length ? Math.max(...h) : 1;
+}
+function catMonsterFinal(m, pcs, hope) {
+  pcs = pcs || catPCCount(); hope = hope == null ? catPartyHope() : hope;
+  const isX = m.threat === 'X';
+  let threat = isX ? pcs : (parseInt(m.threat) || 0);
+  let hp = (parseInt(m.hp) || 0) + (parseInt(m.hpPerPC) || 0) * pcs + (m.hpHope ? hope : 0);
+  let armor = parseInt(m.armor) || 0, stam = parseInt(m.stam) || 0, dmg = 0, extraDef = '';
+  if (m.variant === 'blue') { hp += 3 * threat; dmg = 1; }
+  if (m.variant === 'red') { hp += 5 * threat; dmg = 1; armor += 1; }
+  if (m.variant === 'black') { hp *= 2; if (!isX) threat += 1; dmg = 2; armor += 1; extraDef = 'PARRY/DODGE [8] one attack per Round'; }
+  return { threat, hp, armor, stam, dmg, extraDef };
+}
+function catMonsterDisplayName(m) {
+  const pre = [m.variant && m.variant !== 'regular' ? m.variant[0].toUpperCase() + m.variant.slice(1) : '', m.element || ''].filter(Boolean).join(' ');
+  return (pre ? pre + ' ' : '') + m.name;
+}
+function catInitBestiary() {
+  const groups = {};
+  MONSTER_PRESETS.forEach((p, i) => { (groups[p.g] = groups[p.g] || []).push(catOpt(i, `${p.n}  (💀${p.t} ♥${p.ppc ? (p.hp ? p.hp + '+' : '') + p.ppc + '/PC' : p.hp}${p.hope ? '+HOPE' : ''} ⛊${p.ar} ◆${p.st})`)); });
+  document.getElementById('mb-preset').innerHTML = '<option value="">— Blank monster —</option>' +
+    Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join('')}</optgroup>`).join('');
+  document.getElementById('mb-element').innerHTML = '<option value="">None</option>' + ELEMENTS.map(e => catOpt(e, e)).join('');
+  document.getElementById('mb-init').innerHTML = Object.entries(INIT_MODES).map(([k, v]) => catOpt(k, v)).join('');
+  document.getElementById('mb-threat').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => catOpt(n, String(n), n === 1)).join('') + catOpt('X', 'X = # of Champions');
+  const pcs = document.getElementById('enc-pcs'); if (pcs && !pcs.value) pcs.placeholder = String(catPCCount());
+  catMonsterChanged();
+  renderBestiary();
+}
+function catLoadPreset() {
+  const i = document.getElementById('mb-preset').value;
+  if (i === '') return;
+  const p = MONSTER_PRESETS[+i];
+  catFillMonsterForm({ name: p.n, threat: p.t, hp: p.hp, hpPerPC: p.ppc || 0, hpHope: !!p.hope, armor: p.ar, stam: p.st, variant: 'regular', element: '', initMode: p.init || 'roll', initMod: p.im || 0, defense: p.def || '', feats: p.f || '', actions: '', specials: '' });
+}
+function catFillMonsterForm(m) {
+  document.getElementById('mb-name').value = m.name || '';
+  document.getElementById('mb-threat').value = String(m.threat);
+  document.getElementById('mb-hp').value = m.hp;
+  document.getElementById('mb-hppc').value = m.hpPerPC || 0;
+  document.getElementById('mb-hphope').checked = !!m.hpHope;
+  document.getElementById('mb-armor').value = m.armor;
+  document.getElementById('mb-stam').value = m.stam;
+  document.getElementById('mb-variant').value = m.variant || 'regular';
+  document.getElementById('mb-element').value = m.element || '';
+  document.getElementById('mb-init').value = m.initMode || 'roll';
+  document.getElementById('mb-initmod').value = m.initMod || 0;
+  document.getElementById('mb-defense').value = m.defense || '';
+  document.getElementById('mb-feats').value = m.feats || '';
+  document.getElementById('mb-actions').value = m.actions || '';
+  document.getElementById('mb-specials').value = m.specials || '';
+  catMonsterChanged();
+}
+function catReadMonsterForm() {
+  const t = document.getElementById('mb-threat').value;
+  return {
+    name: document.getElementById('mb-name').value.trim(),
+    threat: t === 'X' ? 'X' : parseInt(t) || 0,
+    hp: parseInt(document.getElementById('mb-hp').value) || 0,
+    hpPerPC: parseInt(document.getElementById('mb-hppc').value) || 0,
+    hpHope: document.getElementById('mb-hphope').checked,
+    armor: parseInt(document.getElementById('mb-armor').value) || 0,
+    stam: parseInt(document.getElementById('mb-stam').value) || 0,
+    variant: document.getElementById('mb-variant').value,
+    element: document.getElementById('mb-element').value,
+    initMode: document.getElementById('mb-init').value,
+    initMod: parseInt(document.getElementById('mb-initmod').value) || 0,
+    defense: document.getElementById('mb-defense').value.trim(),
+    feats: document.getElementById('mb-feats').value.trim(),
+    actions: document.getElementById('mb-actions').value.trim(),
+    specials: document.getElementById('mb-specials').value.trim()
+  };
+}
+function catParseActions(text) {
+  return (text || '').split('\n').map(s => s.trim().replace(/^\d+[.)]\s*/, '')).filter(Boolean);
+}
+function catMonsterChanged() {
+  const el = document.getElementById('mb-preview'); if (!el) return;
+  const m = catReadMonsterForm();
+  const f = catMonsterFinal(m);
+  const pcs = catPCCount(), hope = catPartyHope();
+  const acts = catParseActions(m.actions);
+  let warn = '';
+  if (m.variant === 'blue' && hope < 8) warn = 'Blue variants usually appear from HOPE 8.';
+  if ((m.variant === 'red' || m.variant === 'black') && hope < 16) warn = 'Red and Black variants usually join the fight at HOPE 16.';
+  if (m.variant === 'black' && m.threat === 'X') warn = (warn ? warn + ' ' : '') + 'Threat X can’t be increased.';
+  el.innerHTML = `<div class="mb-card">
+    <div class="mb-card-top"><span class="mb-skull">💀 ${f.threat}${m.threat === 'X' ? '<small>X</small>' : ''}</span><span class="mb-name">${esc(catMonsterDisplayName({ ...m, name: m.name || 'Unnamed Monster' }))}</span></div>
+    <div class="mb-stats"><span>♥ <b>${f.hp}</b></span><span>⛊ <b>${f.armor}</b></span><span>◆ <b>${f.stam}</b></span>${f.dmg ? `<span>dmg <b>+${f.dmg}</b></span>` : ''}</div>
+    <div class="mb-line">${esc(INIT_MODES[m.initMode])}${m.initMode === 'roll' ? ` → ${f.threat} Turn${f.threat !== 1 ? 's' : ''} per Round` : ''}${m.initMod ? ` · ${m.initMod > 0 ? '+' : ''}${m.initMod} init` : ''}</div>
+    ${m.element ? `<div class="mb-line">Elemental affinity: ${esc(m.element)} — its attacks deal ${esc(m.element)} damage</div>` : ''}
+    ${m.defense || f.extraDef ? `<div class="mb-line">${esc([m.defense, f.extraDef].filter(Boolean).join(' · '))}</div>` : ''}
+    ${acts.length ? `<ol class="mb-acts">${acts.map(a => `<li>${esc(a)}</li>`).join('')}</ol><div class="mb-line mb-dim">Random action: D${acts.length <= 4 ? 4 : 6}</div>` : ''}
+    ${m.specials ? `<div class="mb-line">◆ ${esc(catParseActions(m.specials).join(' · ◆ '))}</div>` : ''}
+    ${m.feats ? `<div class="mb-line mb-dim">${esc(m.feats)}</div>` : ''}
+    <div class="mb-line mb-dim">Computed for ${pcs} Champion${pcs !== 1 ? 's' : ''}${m.hpHope ? ', HOPE ' + hope : ''}.</div>
+    ${warn ? `<div class="cb-warn">⚠ ${esc(warn)}</div>` : ''}
+  </div>`;
+  catRenderThreatMeters();
+}
+function catSaveMonster() {
+  const m = catReadMonsterForm();
+  if (!m.name) { toast('⚠ Give the monster a name', true); return; }
+  if (editingMonsterId != null) {
+    const i = bestiary.findIndex(x => x.id === editingMonsterId);
+    if (i >= 0) bestiary[i] = { ...m, id: editingMonsterId };
+    editingMonsterId = null;
+    document.getElementById('mb-save').textContent = '✦ Save to Bestiary';
+    toast('✦ Monster updated');
+  } else {
+    bestiary.unshift({ ...m, id: Date.now() });
+    toast(`✦ ${catMonsterDisplayName(m)} added to the Bestiary`);
+  }
+  renderBestiary(); scheduleSave();
+}
+function catEditMonster(id) {
+  const m = bestiary.find(x => x.id === id); if (!m) return;
+  editingMonsterId = id;
+  document.getElementById('mb-preset').value = '';
+  catFillMonsterForm(m);
+  document.getElementById('mb-save').textContent = '✦ Update Monster';
+  document.getElementById('monster-builder').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function catDeleteMonster(id) { bestiary = bestiary.filter(x => x.id !== id); renderBestiary(); scheduleSave(); }
+function catClearMonsterForm() {
+  editingMonsterId = null;
+  document.getElementById('mb-save').textContent = '✦ Save to Bestiary';
+  document.getElementById('mb-preset').value = '';
+  catFillMonsterForm({ name: '', threat: 1, hp: 10, hpPerPC: 0, armor: 0, stam: 0, variant: 'regular', initMode: 'roll' });
+}
+function catMonsterToCombatant(m, label) {
+  const f = catMonsterFinal(m);
+  return {
+    id: Date.now() + Math.random(), name: label, type: 'monster', cat: true,
+    hp: f.hp, maxhp: f.hp, armor: f.armor, stam: f.stam, maxStam: f.stam,
+    threat: m.threat === 'X' ? 'X' : f.threat, initMode: m.initMode || 'roll', initMod: m.initMod || 0,
+    dmgBonus: f.dmg, element: m.element || '', defense: [m.defense, f.extraDef].filter(Boolean).join(' · '),
+    feats: m.feats || '', actions: catParseActions(m.actions), specials: catParseActions(m.specials),
+    rolls: [], status: [], defeated: false, initScore: 0, ac: 0, def: 0, armorDie: 0, armorDR: 0, lastAction: ''
+  };
+}
+function catAddMonsterToEncounter(m, count) {
+  count = Math.max(1, Math.min(20, count || 1));
+  const base = catMonsterDisplayName(m);
+  const existing = combatants.filter(c => c.name === base || c.name.startsWith(base + ' #')).length;
+  const rolled = combatants.some(c => (c.rolls || []).length);
+  for (let i = 0; i < count; i++) {
+    const n = (count > 1 || existing) ? `${base} #${existing + i + 1}` : base;
+    const cb = catMonsterToCombatant(m, n);
+    if (rolled) catRollFor(cb, 'normal');
+    combatants.push(cb);
+  }
+  renderInitiative(); scheduleSave();
+  toast(`⚔ ${count} × ${base} joined the encounter${rolled ? ' (initiative rolled)' : ''}`);
+}
+function catAddFormToEncounter() {
+  const m = catReadMonsterForm();
+  if (!m.name) { toast('⚠ Give the monster a name', true); return; }
+  catAddMonsterToEncounter(m, parseInt(document.getElementById('mb-count').value) || 1);
+}
+function catAddSavedToEncounter(id) {
+  const m = bestiary.find(x => x.id === id); if (!m) return;
+  const inp = document.getElementById('bc-count-' + id);
+  catAddMonsterToEncounter(m, parseInt(inp ? inp.value : 1) || 1);
+}
+function renderBestiary() {
+  const el = document.getElementById('bestiary-list'); if (!el) return;
+  if (!bestiary.length) { el.innerHTML = '<div class="empty-state" style="padding:1.5rem"><div class="empty-state-icon">💀</div><p>No saved monsters yet. Build one or load a preset, then save it here.</p></div>'; catRenderThreatMeters(); return; }
+  el.innerHTML = bestiary.map(m => {
+    const f = catMonsterFinal(m);
+    return `<div class="best-row">
+      <div class="best-main"><div class="best-name">${esc(catMonsterDisplayName(m))}</div>
+      <div class="best-stats">💀 ${f.threat}${m.threat === 'X' ? ' (X)' : ''} · ♥ ${f.hp} · ⛊ ${f.armor} · ◆ ${f.stam}${f.dmg ? ` · +${f.dmg} dmg` : ''}${m.initMode !== 'roll' ? ' · ' + esc(INIT_MODES[m.initMode].split(':')[0]) : ''}</div></div>
+      <div class="best-actions"><input type="number" id="bc-count-${m.id}" value="1" min="1" max="20" title="How many"/>
+      <button class="fight" onclick="catAddSavedToEncounter(${m.id})">⚔ Fight</button>
+      <button onclick="catEditMonster(${m.id})">Edit</button>
+      <button class="del" onclick="catDeleteMonster(${m.id})" title="Delete">✕</button></div></div>`;
+  }).join('');
+  catRenderThreatMeters();
+}
+function catEncounterThreat() {
+  return combatants.filter(c => c.type === 'monster' && !c.defeated).reduce((s, c) => s + catThreatCount(c), 0);
+}
+function catRenderThreatMeters() {
+  const pcs = catPCCount(), t = catEncounterThreat();
+  let label, cls;
+  if (!t) { label = 'No monsters yet'; cls = ''; }
+  else if (t < pcs) { label = 'Easy'; cls = 'easy'; }
+  else if (t <= pcs * 1.5) { label = 'Balanced'; cls = 'ok'; }
+  else { label = 'Extremely challenging — no guarantee of victory'; cls = 'bad'; }
+  const pct = Math.min(100, t / Math.max(1, pcs * 2) * 100);
+  const html = `<div class="tm-head"><span>Encounter Threat</span><b>${t}</b><span class="tm-vs">vs ${pcs} Champion${pcs !== 1 ? 's' : ''}</span></div>
+    <div class="tm-bar"><div class="tm-band" style="left:${50 / 1}%;width:${25}%"></div><div class="tm-fill ${cls}" style="width:${pct}%"></div></div>
+    <div class="tm-verdict ${cls}">${label}${t ? ` · aim for ${pcs}–${Math.floor(pcs * 1.5)}` : ` · aim for ${pcs}–${Math.floor(pcs * 1.5)}`}</div>`;
+  document.querySelectorAll('.threat-meter').forEach(n => n.innerHTML = html);
+  const pin = document.getElementById('enc-pcs'); if (pin) pin.placeholder = 'auto (' + pcs + ')';
+}
+
+// ════════════════════════════════════════════════════
+// INITIATIVE — CAT (D12, lowest first)
+// ════════════════════════════════════════════════════
+function catIsPC(c) { return c.type !== 'monster'; }
+function catThreatCount(c) {
+  if (catIsPC(c)) return 1;
+  if (c.threat === 'X') return catPCCount();
+  const t = parseInt(c.threat); return isNaN(t) ? 1 : t;
+}
+function catRollFor(c, pcMode) {
+  const mod = parseInt(c.initMod) || 0;
+  if (catIsPC(c)) {
+    const a = d12(), b = d12();
+    const r = pcMode === 'adv' ? Math.min(a, b) : pcMode === 'dis' ? Math.max(a, b) : a;
+    c.rolls = [r + mod];
+    c.rollNote = pcMode === 'normal' ? '' : `[${a}, ${b}]`;
+  } else if ((c.initMode || 'roll') === 'roll') {
+    c.rolls = Array.from({ length: catThreatCount(c) }, () => d12() + mod).sort((a, b) => a - b);
+  } else c.rolls = [];
+}
+function catRollInitiative() {
+  if (!combatants.length) { toast('⚠ Add combatants first', true); return; }
+  const pcMode = document.getElementById('cat-pc-mode').value;
+  const rollPCs = document.getElementById('cat-roll-pcs').checked;
+  combatants.forEach(c => { if (catIsPC(c) && !rollPCs) return; catRollFor(c, pcMode); });
+  currentTurn = 0; round = 1;
+  document.getElementById('round-badge').textContent = 'Round 1';
+  renderInitiative(); scheduleSave();
+  const order = catBuildOrder();
+  const first = order[0] ? combatants.find(c => c.id === order[0].cid) : null;
+  toast(`🎲 D12 initiative rolled${first ? ' — ' + first.name + ' goes first' : ''}`);
+  if (first) catTurnStart(first);
+}
+function catSetThreat(id, delta) {
+  const c = combatants.find(x => x.id === id); if (!c || catIsPC(c)) return;
+  if (c.threat === 'X') { toast('Threat X always equals the number of Champions', true); return; }
+  c.threat = Math.max(0, (parseInt(c.threat) || 0) + delta);
+  if ((c.initMode || 'roll') === 'roll' && (c.rolls || []).length) {
+    const n = catThreatCount(c);
+    while (c.rolls.length < n) c.rolls.push(d12() + (parseInt(c.initMod) || 0));
+    c.rolls.length = n;
+    c.rolls.sort((a, b) => a - b);
+  }
+  renderInitiative(); scheduleSave();
+}
+function catBuildOrder() {
+  const slots = [];
+  combatants.forEach((c, idx) => {
+    const mode = catIsPC(c) ? 'roll' : (c.initMode || 'roll');
+    if (mode !== 'roll') return;
+    const rolls = c.rolls || [];
+    rolls.forEach((r, k) => slots.push({ cid: c.id, init: r, k, n: rolls.length, pc: catIsPC(c), idx }));
+  });
+  slots.sort((a, b) => a.init - b.init || (b.pc - a.pc) || a.idx - b.idx || a.k - b.k);
+  const followers = combatants.filter(c => !catIsPC(c) && ['max', 'ultimate', 'crowd'].includes(c.initMode));
+  const out = [];
+  if (slots.length) {
+    followers.forEach(c => {
+      if (c.initMode === 'max') out.push({ cid: c.id, label: '1st', special: true });
+      if (c.initMode === 'ultimate') { out.push({ cid: c.id, label: '1st', special: true }); out.push({ cid: c.id, label: '2nd', special: true }); }
+    });
+  }
+  slots.forEach(s => {
+    out.push(s);
+    if (s.pc) followers.forEach(c => out.push({ cid: c.id, label: '↺', special: true, after: s.cid }));
+  });
+  return out;
+}
+function catSlotSkip(slot) {
+  const c = combatants.find(x => x.id === slot.cid);
+  if (!c || c.defeated) return true;
+  if (slot.after) { const p = combatants.find(x => x.id === slot.after); if (!p || p.defeated) return true; }
+  return false;
+}
+function catTurnStart(c) {
+  const st = c.status || [];
+  const notes = [];
+  if (st.includes('Poison')) notes.push('Poison: VIT roll or 1D4 damage');
+  if (st.includes('Stun')) notes.push('Stun: VIT roll or skip this Turn');
+  if (st.includes('Burn')) notes.push('Burn: take 1 damage');
+  if (notes.length) setTimeout(() => toast(`⏳ ${c.name} — ${notes.join(' · ')}`), 900);
+}
+function catNextTurn() {
+  const order = catBuildOrder();
+  if (!order.length) { toast('⚠ Roll D12 initiative first', true); return; }
+  if (order.every(catSlotSkip)) { toast('All combatants are down!'); return; }
+  let i = currentTurn, tries = 0;
+  do {
+    i++;
+    if (i >= order.length) { i = 0; round++; document.getElementById('round-badge').textContent = `Round ${round}`; toast(`⚔️ Round ${round} begins`); }
+    tries++;
+  } while (tries <= order.length + 1 && catSlotSkip(order[i]));
+  currentTurn = i;
+  renderInitiative(); scheduleSave();
+  const c = combatants.find(x => x.id === order[i].cid);
+  if (c) catTurnStart(c);
+}
+function catSyncToChar(c) {
+  if (!c.charId) return;
+  const ch = characters.find(x => x.id === c.charId); if (!ch || !ch.cat) return;
+  ch.hp = c.hp; ch.cat.stamina = c.stam; ch.cat.status = [...(c.status || [])];
+  renderChars();
+}
+function catCombatDamage(id, mode) {
+  const c = combatants.find(x => x.id === id); if (!c) return;
+  const inp = document.getElementById('i-dmg-' + id);
+  let v = Math.abs(parseInt(inp ? inp.value : 0) || 0);
+  if (mode === 'heal') {
+    c.hp = Math.min(c.maxhp, c.hp + v);
+    if (c.hp > 0 && c.defeated && catIsPC(c) && !(c.status || []).includes('K.O.')) c.defeated = false;
+  } else {
+    if (mode === 'hit') { const before = v; v = Math.max(0, v - (parseInt(c.armor) || 0)); if (before !== v) toast(`⛊ ${c.armor} absorbs ${before - v} — ${c.name} takes ${v}`); }
+    c.hp -= v;
+    if (catIsPC(c)) {
+      if (c.hp <= 0 && v > 0) {
+        c.status = c.status || [];
+        if (!c.noWound && !c.status.includes('Wound')) c.status.push('Wound');
+        if (-c.hp > (parseInt(c.wil) || 0)) {
+          if (!c.status.includes('K.O.')) c.status.push('K.O.');
+          c.defeated = true;
+          toast(`💀 ${c.name}: negative ♥ beyond WIL ${c.wil} — K.O.!`, true);
+        } else toast(`⚠ ${c.name} at ${c.hp} ♥ — ${c.noWound ? '' : 'Wound. '}Make a Will roll (≤ ${c.wil}) or go K.O.`, true);
+      }
+    } else if (c.hp <= 0) { c.hp = 0; c.defeated = true; toast(`✦ ${c.name} dissolves!`); }
+  }
+  catSyncToChar(c);
+  renderInitiative(); scheduleSave();
+}
+function catWillRoll(id) {
+  const c = combatants.find(x => x.id === id); if (!c) return;
+  const st = c.status || [];
+  const mode = combineMode(c.pureHeart ? 'adv' : 'normal', st.includes('Fear') ? 'dis' : 'normal');
+  const res = catResolve(parseInt(c.wil) || 0, mode, false);
+  if (res.ok) toast(`🎲 ${c.name} WIL ${c.wil}: rolled ${res.r} — hangs on and keeps fighting!`);
+  else { c.status = st.includes('K.O.') ? st : [...st, 'K.O.']; c.defeated = true; toast(`🎲 ${c.name} WIL ${c.wil}: rolled ${res.r} — K.O.!`, true); }
+  addToHistory(`${c.name.split(' ')[0]} WIL`, res.r, 0, res.rolls);
+  catSyncToChar(c); renderInitiative(); scheduleSave();
+}
+function catCombatStamina(id, delta) {
+  const c = combatants.find(x => x.id === id); if (!c) return;
+  c.stam = Math.max(0, Math.min(c.maxStam || 0, (c.stam || 0) + delta));
+  catSyncToChar(c); renderInitiative(); scheduleSave();
+}
+function catCombatStatus(id, s, on) {
+  const c = combatants.find(x => x.id === id); if (!c || !s) return;
+  c.status = c.status || [];
+  if (on && !c.status.includes(s)) c.status.push(s);
+  if (!on) c.status = c.status.filter(x => x !== s);
+  if (s === 'K.O.') c.defeated = on;
+  catSyncToChar(c); renderInitiative(); scheduleSave();
+}
+function catHitCheck(text) {
+  const m = /\[(\d+)\]/.exec(text || '');
+  if (!m) return '';
+  const n = parseInt(m[1]), r = d12();
+  return r <= n ? ` — <span class="ok">HIT</span> (D12 ${r} ≤ ${n})` : ` — <span class="bad">MISS</span> (D12 ${r} > ${n})`;
+}
+function catMonsterAction(id) {
+  const c = combatants.find(x => x.id === id); if (!c) return;
+  const acts = c.actions || [];
+  if (!acts.length) { toast('No actions on this Monster Card — add them in the Bestiary', true); return; }
+  const die = acts.length <= 4 ? 4 : 6;
+  let k; do { k = d(die); } while (k > acts.length);
+  c.lastAction = `<b>D${die} → ${k}.</b> ${esc(acts[k - 1])}${catHitCheck(acts[k - 1])}${c.dmgBonus ? ` <em>(+${c.dmgBonus} damage)</em>` : ''}`;
+  renderInitiative(); scheduleSave();
+}
+function catMonsterSpecial(id, i) {
+  const c = combatants.find(x => x.id === id); if (!c) return;
+  if ((c.stam || 0) < 1) { toast(`⚠ ${c.name} has no ◆ left for a special action`, true); return; }
+  c.stam -= 1;
+  const a = (c.specials || [])[i] || '';
+  c.lastAction = `<b>◆ Special.</b> ${esc(a)}${catHitCheck(a)}${c.dmgBonus ? ` <em>(+${c.dmgBonus} damage)</em>` : ''}`;
+  renderInitiative(); scheduleSave();
+}
+function catCombatantFromChar(ch) {
+  const dv = catDerive(ch.cat);
+  return {
+    name: ch.name, type: 'player', cat: true, charId: ch.id,
+    hp: ch.hp, maxhp: ch.maxhp, armor: dv.armorVal, stam: ch.cat.stamina, maxStam: dv.maxSt,
+    wil: dv.ab.WIL, noWound: dv.noWound, pureHeart: dv.pureHeart, initMod: dv.init, status: [...(ch.cat.status || [])]
+  };
+}
+
+function renderInitiativeCAT() {
+  const el = document.getElementById('init-list');
+  catRenderThreatMeters();
+  if (!combatants.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚔️</div><p>No combatants yet. Import your Champions and add Monsters from the Bestiary.</p></div>`;
+    return;
+  }
+  const order = catBuildOrder();
+  if (currentTurn >= order.length) currentTurn = 0;
+  const inOrder = new Set(order.map(s => s.cid));
+  const unrolled = combatants.filter(c => !inOrder.has(c.id) && !(!catIsPC(c) && ['none'].includes(c.initMode)) && !(!catIsPC(c) && ['max', 'ultimate', 'crowd'].includes(c.initMode) && order.length));
+  const reactors = combatants.filter(c => !catIsPC(c) && c.initMode === 'none');
+  const parts = [];
+  order.forEach((s, i) => {
+    const c = combatants.find(x => x.id === s.cid); if (!c) return;
+    const active = i === currentTurn && !catSlotSkip(s);
+    let initHtml, sub = '';
+    if (s.special) { initHtml = s.label === '↺' ? '↺' : s.label; sub = s.after ? 'after ' + esc((combatants.find(x => x.id === s.after) || {}).name || 'PC') : 'auto'; }
+    else { initHtml = String(s.init); sub = s.n > 1 ? `Turn ${s.k + 1}/${s.n}` : (c.rollNote || 'D12'); }
+    parts.push(catRow(c, initHtml, sub, active, catSlotSkip(s) && !c.defeated));
+  });
+  if (unrolled.length) {
+    parts.push(`<div class="cat-sep">Not yet rolled — use “Roll D12 Initiative”</div>`);
+    unrolled.forEach(c => parts.push(catRow(c, '—', 'no roll', false, false)));
+  }
+  if (reactors.length) {
+    parts.push(`<div class="cat-sep">Reacts only — no initiative</div>`);
+    reactors.forEach(c => parts.push(catRow(c, '⚡', 'reacts', false, false)));
+  }
+  el.innerHTML = parts.join('');
+}
+function catRow(c, initHtml, sub, active, skipped) {
+  const pc = catIsPC(c);
+  const hpPct = Math.max(0, Math.min(100, (c.hp / Math.max(1, c.maxhp)) * 100));
+  const typeLabel = { player: 'Champion', monster: 'Monster', npc: 'NPC ally' }[c.type] || c.type;
+  const threat = pc ? '' : `<span class="cat-threat" title="Threat: Turns per Round">💀${c.threat === 'X' ? 'X=' + catThreatCount(c) : c.threat}${c.threat !== 'X' ? `<button onclick="catSetThreat(${c.id},-1)">−</button><button onclick="catSetThreat(${c.id},1)">+</button>` : ''}</span>`;
+  const statusSel = `<select class="cat-addstatus" onchange="catCombatStatus(${c.id},this.value,true);this.value=''"><option value="">+ status</option>${STATUSES.filter(s => !(c.status || []).includes(s)).map(s => `<option>${s}</option>`).join('')}</select>`;
+  const chips = (c.status || []).map(s => `<span class="cat-chip on${s === 'K.O.' ? ' ko' : ''}" title="${esc(STATUS_TIP[s])} — tap to remove" onclick="catCombatStatus(${c.id},'${s}',false)">${esc(s)} ✕</span>`).join('');
+  const needWill = pc && c.hp <= 0 && !c.defeated;
+  const specials = (c.specials || []).map((a, i) => `<button class="cat-special" onclick="catMonsterSpecial(${c.id},${i})" title="${esc(a)}">◆ ${esc(a.split(':')[0].slice(0, 22))}</button>`).join('');
+  return `<div class="init-row cat-row${active ? ' active-turn' : ''}${c.defeated ? ' defeated' : ''}${skipped ? ' skipped' : ''}">` +
+    `<div class="init-num"><span class="cat-init">${initHtml}</span><span class="cat-init-sub">${sub}</span></div>` +
+    `<div class="cat-who"><div class="init-name">${esc(c.name)}</div>` +
+      `<div class="cat-badges"><span class="init-type-badge type-${c.type}">${typeLabel}</span>${threat}${c.element ? `<span class="cat-el">${esc(c.element)}</span>` : ''}${c.dmgBonus ? `<span class="cat-el">+${c.dmgBonus} dmg</span>` : ''}${(c.initMod || 0) ? `<span class="cat-el">init ${c.initMod > 0 ? '+' : ''}${c.initMod}</span>` : ''}</div>` +
+      `<div class="cat-chips">${chips}${statusSel}</div>` +
+      (c.defense ? `<div class="cat-def">${esc(c.defense)}</div>` : '') +
+      (c.lastAction ? `<div class="cat-lastact">${c.lastAction}</div>` : '') +
+      (specials ? `<div class="cat-specials">${specials}</div>` : '') +
+    `</div>` +
+    `<div class="init-stat"><span class="init-stat-label">⛊</span><span class="init-stat-val">${c.armor || 0}</span></div>` +
+    `<div class="init-stat"><span class="init-stat-label">◆</span><span class="init-stat-val">${c.stam || 0}<small>/${c.maxStam || 0}</small></span>` +
+      `<span class="cat-stam-btns"><button onclick="catCombatStamina(${c.id},-1)" title="Spend 1 ◆">−</button><button onclick="catCombatStamina(${c.id},1)" title="Recover 1 ◆">+</button></span></div>` +
+    `<div class="init-stat"><span class="init-stat-label">♥</span><span class="init-stat-val${c.hp <= 0 && pc ? ' cat-negval' : ''}">${c.hp}<small>/${c.maxhp}</small></span>` +
+      `<div class="init-hp-bar"><div class="init-hp-fill" style="width:${hpPct}%"></div></div></div>` +
+    `<div class="init-actions">` +
+      `<input class="init-dmg-input" type="number" id="i-dmg-${c.id}" value="1" min="0" style="${INIT_INPUT_STYLE}"/>` +
+      `<button class="btn-dmg" onclick="catCombatDamage(${c.id},'hit')" title="Attack damage: subtract ⛊ ${c.armor || 0}">Hit</button>` +
+      `<button class="btn-dmg" onclick="catCombatDamage(${c.id},'raw')" title="Damage that ignores ⛊ (Poison, Burn, sneak attacks…)" style="opacity:.8">Raw</button>` +
+      `<button class="btn-heal" onclick="catCombatDamage(${c.id},'heal')">Heal</button>` +
+      (!pc ? `<button class="btn-defeat cat-actbtn" onclick="catMonsterAction(${c.id})" title="Roll a random action">🎲 Act</button>` : '') +
+      (needWill ? `<button class="btn-defeat cat-willbtn" onclick="catWillRoll(${c.id})" title="Roll D12 ≤ WIL ${c.wil} or K.O.">WIL ${c.wil}</button>` : '') +
+      `<button class="btn-defeat" onclick="duplicateCombatant(${c.id})" style="color:#c8a84b;border-color:#7a6428;" title="Duplicate">⧉</button>` +
+      `<button class="btn-defeat" onclick="toggleDefeated(${c.id})">${c.defeated ? 'Revive' : 'Down'}</button>` +
+      `<button class="btn-defeat" onclick="removeCombatant(${c.id})" style="color:#7a3030;border-color:#5a2020;">✕</button>` +
+    `</div></div>`;
+}
+
+function catPdfSafe(t) {
+  return String(t || '').replace(/\u2665/g, 'Hearts').replace(/\u25c6/g, 'Stamina').replace(/\u26ca/g, 'Armor')
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2014\u2013\u2212]/g, '-').replace(/\u2026/g, '...').replace(/\u00d7/g, 'x');
+}
+
+// ════════════════════════════════════════════════════
 // UTILITY
 // ════════════════════════════════════════════════════
 function esc(str) {
@@ -2313,9 +3918,15 @@ function esc(str) {
   applyTheme();
   applyModToggle();
   applyInitToggles();
-  renderChars();
+  document.getElementById('i-cat-init').innerHTML = Object.entries(INIT_MODES).map(([k, v]) => catOpt(k, v)).join('');
+  catInitBuilder();
+  catOriginChanged();
+  catInitBestiary();
+  document.getElementById('round-badge').textContent = 'Round ' + round;
+  applyRulesMode();
   renderJournal();
   renderHistory();
+  _booted = true;
 })();
 </script>
 </body>
