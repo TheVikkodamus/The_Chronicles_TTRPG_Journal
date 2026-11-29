@@ -570,6 +570,10 @@ body.light-mode .cat-init{color:#6a4808;}
   .cat-row .init-actions{grid-column:1 / -1;}
 }
 
+.cat-stone{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--border-base);border-radius:2px;padding:.1rem .25rem;font-family:'Cinzel',serif;font-size:.6rem;color:var(--gold-dim);}
+.cat-stone .cat-mini-btn{min-height:24px;padding:.1rem .45rem;}
+.cat-mini-btn:disabled{opacity:.35;cursor:default;}
+
 </style>
 </head>
 <body>
@@ -588,8 +592,7 @@ body.light-mode .cat-init{color:#6a4808;}
   <button class="nav-btn" data-tab="journal">Journal</button>
   <button class="nav-btn" data-tab="dice">Dice Roller</button>
   <button class="nav-btn" data-tab="backup">Backup &amp; Export</button>
-</nav>
-<main>
+</nav><main>
 <div class="rules-bar">Rules
   <span class="rules-seg"><button data-rules="cat" onclick="setRules('cat')">CAT · Twilight Sword</button><button data-rules="classic" onclick="setRules('classic')">Classic</button></span>
   <span class="rules-hint cat-only">D12 roll-under · ♥ Hearts · ◆ Stamina · ⛊ Armor · lowest initiative acts first</span>
@@ -3262,10 +3265,12 @@ function catRest(id) {
 function catStones(id, kind, delta) {
   const c = catChar(id); if (!c) return;
   const key = kind === 'heart' ? 'heartStones' : 'staminaStones';
+  if (delta < 0 && !(c.cat[key] || 0)) return;
   c.cat[key] = Math.max(0, (c.cat[key] || 0) + delta);
   const dv = catSyncCharFields(c);
   if (delta > 0) { if (kind === 'heart') c.hp = Math.min(c.maxhp, c.hp + 3); else c.cat.stamina = Math.min(dv.maxSt, c.cat.stamina + 1); }
   renderChars(); scheduleSave();
+  if (delta < 0) toast(`Removed a ${kind === 'heart' ? 'Heart' : 'Stamina'} Stone from ${c.name}`);
 }
 function catAdvWayChanged(id) {
   const c = catChar(id); if (!c) return;
@@ -3380,8 +3385,8 @@ function catRenderCard(c) {
         <button class="cat-boon${k.boon ? ' on' : ''}" onclick="catToggleBoon(${c.id})" title="Critical success, save a Champion from K.O. (+1D12 ♥), or recover all ◆. Once per Session.">${k.boon ? '★ BOON' : '☆ No BOON'}</button>
         <button class="btn btn-ghost" onclick="catRest(${c.id})" style="font-size:.6rem">🌙 Rest</button>
         <span class="cat-dim">Stones:</span>
-        <button class="cat-mini-btn" onclick="catStones(${c.id},'heart',1)" title="Attune a Heart Stone (+3 ♥)">+♥ Stone (${k.heartStones || 0})</button>
-        <button class="cat-mini-btn" onclick="catStones(${c.id},'stamina',1)" title="Attune a Stamina Stone (+1 ◆)">+◆ Stone (${k.staminaStones || 0})</button>
+        <span class="cat-stone"><button class="cat-mini-btn" onclick="catStones(${c.id},'heart',-1)" title="Remove a Heart Stone (−3 max ♥)"${(k.heartStones || 0) ? '' : ' disabled'}>−</button><span>♥ Stones ${k.heartStones || 0}</span><button class="cat-mini-btn" onclick="catStones(${c.id},'heart',1)" title="Attune a Heart Stone (+3 ♥)">+</button></span>
+        <span class="cat-stone"><button class="cat-mini-btn" onclick="catStones(${c.id},'stamina',-1)" title="Remove a Stamina Stone (−1 max ◆)"${(k.staminaStones || 0) ? '' : ' disabled'}>−</button><span>◆ Stones ${k.staminaStones || 0}</span><button class="cat-mini-btn" onclick="catStones(${c.id},'stamina',1)" title="Attune a Stamina Stone (+1 ◆)">+</button></span>
       </div>
       <div class="cat-sub">Kin feat</div>
       <div class="cat-feat"><b>${esc(kin.f || '')}</b> <span class="cat-way-tag">${esc(kin.n || '')}</span><div>${esc(kin.d || '')}</div></div>
