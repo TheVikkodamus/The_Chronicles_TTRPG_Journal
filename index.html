@@ -581,7 +581,7 @@ body.light-mode .cat-init{color:#6a4808;}
 <div class="autosave-badge" id="autosave-badge">✦ Saved</div>
 <header>
   <div class="logo-rune">
-    <img src="assets/images/quill.png" alt="The Chronicles" style="width:130px;height:130px;object-fit:contain;display:block;margin:0 auto;border-radius:6px;"/>
+    <img src="assets/images/quill.png" alt="The Chronicles" style="width:130px;height:130px;object-fit:contain;display:block;margin:0 auto;border-radius:6px;" onerror="this.outerHTML='<div style=&quot;font-size:4.5rem;line-height:1&quot;>🪶</div>'"/>
   </div>
   <h1>The Chronicles</h1>
   <p class="subtitle">A Tome for Heroes &amp; Their Tales</p>
@@ -589,6 +589,7 @@ body.light-mode .cat-init{color:#6a4808;}
 <nav id="nav">
   <button class="nav-btn active" data-tab="characters">Characters</button>
   <button class="nav-btn" data-tab="initiative">Initiative</button>
+  <button class="nav-btn cat-only" data-tab="bestiary">Bestiary</button>
   <button class="nav-btn" data-tab="journal">Journal</button>
   <button class="nav-btn" data-tab="dice">Dice Roller</button>
   <button class="nav-btn" data-tab="backup">Backup &amp; Export</button>
@@ -1097,32 +1098,119 @@ let torchPanelOpen = true, torchTotal = 3600, torchRemaining = 3600, torchInterv
 // ════════════════════════════════════════════════════
 // PERSISTENCE
 // ════════════════════════════════════════════════════
-let _saveTimer = null;
+// Saved data layout (schema v3). Everything the app keeps lives in one object:
+//   characters[]  — the character vault (classic sheets and CAT Champions, `cat` holds CAT data)
+//   journal[]     — sessions, NPCs, quests, lore and other notes ({ tag } says which)
+//   bestiary[]    — saved monsters
+//   rollHistory[] — recent dice rolls
+//   encounter     — the current initiative tracker { combatants, currentTurn, round }
+// Every character, journal entry and monster has a unique numeric `id` plus
+// `createdAt` / `updatedAt` timestamps, so other features (map tokens, Obsidian
+// export) can link to them. UI-only flags such as `editing` are never saved.
+const SCHEMA_VERSION = 3;
+const TRANSIENT_KEYS = new Set(['editing']);
+let _saveTimer = null, _lastId = 0, _quotaWarned = false;
+
+function newId() {
+  const t = Date.now();
+  _lastId = t > _lastId ? t : _lastId + 1;
+  return _lastId;
+}
+
+// Cleans up data from any version (old saves, backups, hand-edited files):
+// fills in missing fields, drops broken records, and gives every record a unique id.
+function normalizeData(data) {
+  data = data && typeof data === 'object' ? data : {};
+  const seen = new Set();
+  const fixId = rec => {
+    let id = Number(rec.id);
+    if (!Number.isFinite(id) || seen.has(id)) id = newId();
+    while (seen.has(id)) id = newId();
+    seen.add(id); if (id > _lastId) _lastId = id;
+    rec.id = id;
+  };
+  const stamp = rec => {
+    const t = Number(rec.createdAt) || Number(rec.id) || Date.now();
+    rec.createdAt = t; rec.updatedAt = Number(rec.updatedAt) || t;
+  };
+  const objs = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object');
+  const strip = rec => { TRANSIENT_KEYS.forEach(k => delete rec[k]); return rec; };
+
+  const chars = objs(data.characters).map(strip);
+  chars.forEach(c => {
+    fixId(c); stamp(c);
+    c.name = String(c.name || 'Unnamed');
+    c.maxhp = Math.max(1, parseInt(c.maxhp) || 10);
+    c.hp = Number.isFinite(parseInt(c.hp)) ? parseInt(c.hp) : c.maxhp;
+    c.stats = objs(c.stats);
+    c.tags = Array.isArray(c.tags) ? c.tags.map(String) : [];
+    if (c.cat) { c.cat.feats = objs(c.cat.feats); c.cat.status = Array.isArray(c.cat.status) ? c.cat.status : []; c.cat.base = c.cat.base || {}; }
+  });
+  const journalOut = objs(data.journal).map(strip);
+  journalOut.forEach(e => {
+    fixId(e); stamp(e);
+    e.title = String(e.title || 'Untitled'); e.body = String(e.body || '');
+    if (!TAG_LABEL[e.tag]) e.tag = 'other';
+    if (!e.date) e.date = new Date(e.createdAt).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  });
+  const best = objs(data.bestiary).map(strip);
+  best.forEach(m => { fixId(m); stamp(m); m.name = String(m.name || 'Unnamed Monster'); });
+  const enc = data.encounter && typeof data.encounter === 'object' ? data.encounter : {};
+  const cbs = objs(enc.combatants);
+  const cbSeen = new Set();
+  cbs.forEach(c => {
+    let id = Number(c.id);
+    if (!Number.isFinite(id) || cbSeen.has(id)) id = newId() + Math.random();
+    cbSeen.add(id); c.id = id;
+    c.name = String(c.name || 'Unknown');
+    c.maxhp = Math.max(1, parseInt(c.maxhp) || parseInt(c.hp) || 1);
+    c.hp = Number.isFinite(parseInt(c.hp)) ? parseInt(c.hp) : c.maxhp;
+  });
+  return {
+    v: SCHEMA_VERSION,
+    characters: chars, journal: journalOut, bestiary: best,
+    rollHistory: objs(data.rollHistory).slice(0, 60),
+    encounter: { combatants: cbs, currentTurn: Math.max(0, parseInt(enc.currentTurn) || 0), round: Math.max(1, parseInt(enc.round) || 1) }
+  };
+}
+
+function applyData(n) {
+  characters = n.characters; journal = n.journal; bestiary = n.bestiary; rollHistory = n.rollHistory;
+  combatants = n.encounter.combatants; currentTurn = n.encounter.currentTurn; round = n.encounter.round;
+}
 
 function scheduleSave() {
   clearTimeout(_saveTimer);
   _saveTimer = setTimeout(persistSave, 400);
 }
 
+function serializeData(extra) {
+  const payload = { v: SCHEMA_VERSION, characters, journal, rollHistory, bestiary, encounter: { combatants, currentTurn, round }, ...(extra || {}) };
+  return JSON.stringify(payload, (k, v) => TRANSIENT_KEYS.has(k) ? undefined : v);
+}
+
 function persistSave() {
   try {
-    const payload = { v: 2, characters, journal, rollHistory, bestiary, encounter: { combatants, currentTurn, round } };
-    localStorage.setItem(STORE_KEY, JSON.stringify(payload));
+    localStorage.setItem(STORE_KEY, serializeData());
     flashAutosave();
-  } catch (e) {}
+  } catch (e) {
+    console.warn('Save failed', e);
+    if (!_quotaWarned) { _quotaWarned = true; toast('⚠ Could not save — browser storage is full or blocked. Download a JSON backup now.', true); }
+  }
 }
 
 function persistLoad() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return; }
+  if (!raw) return;
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    characters = data.characters || [];
-    journal = data.journal || [];
-    rollHistory = data.rollHistory || [];
-    bestiary = data.bestiary || [];
-    if (data.encounter) { combatants = data.encounter.combatants || []; currentTurn = data.encounter.currentTurn || 0; round = data.encounter.round || 1; }
-  } catch (e) {}
+    applyData(normalizeData(JSON.parse(raw)));
+  } catch (e) {
+    // Keep the unreadable save instead of overwriting it, so nothing is lost
+    console.warn('Saved data could not be read', e);
+    try { localStorage.setItem(STORE_KEY + '_unreadable_' + Date.now(), raw); } catch (e2) {}
+    setTimeout(() => toast('⚠ Saved data could not be read. A copy was kept in browser storage.', true), 500);
+  }
 }
 
 function flashAutosave() {
@@ -1222,7 +1310,7 @@ function addCharacter() {
   const name = document.getElementById('c-name').value.trim();
   if (!name) { toast('⚠ Name is required', true); return; }
   characters.unshift({
-    id: Date.now(), name,
+    id: newId(), name, createdAt: Date.now(), updatedAt: Date.now(), tags: [],
     cls: document.getElementById('c-class').value.trim() || '—',
     race: document.getElementById('c-race').value.trim() || '—',
     level: document.getElementById('c-level').value.trim() || '1',
@@ -1284,6 +1372,7 @@ function saveEdit(id) {
     mod:  (row.querySelector('.esm').value || '').trim()
   })).filter(s => s.name);
   c.editing = false;
+  c.updatedAt = Date.now();
   renderChars();
   scheduleSave();
   toast('✦ Character updated');
@@ -1410,7 +1499,7 @@ function renderChars() {
             <button class="btn btn-ghost" onclick="updateHP(${c.id},1);event.stopPropagation()">Heal +</button>
             <button class="btn btn-danger" onclick="updateHP(${c.id},-1);event.stopPropagation()">Dmg −</button>
           </div>
-          ${c.notes ? `<div class="char-notes">${marked.parse(c.notes)}</div>` : ''}
+          ${c.notes ? `<div class="char-notes">${mdParse(c.notes)}</div>` : ''}
           <div class="char-actions">
             <button class="btn btn-ghost" onclick="toggleEdit(${c.id});event.stopPropagation()" style="font-size:.6rem">✎ Edit</button>
             <button class="btn btn-danger" onclick="deleteCharacter(${c.id});event.stopPropagation()">✕ Remove</button>
@@ -1440,9 +1529,53 @@ function renderChars() {
 // JOURNAL
 // ════════════════════════════════════════════════════
 const _mdCache = new Map();
+// Strips scripts, event handlers and javascript: links from rendered Markdown,
+// so a shared or imported backup can't run code inside the app.
+function sanitizeHTML(html) {
+  const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  doc.body.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base').forEach(n => n.remove());
+  doc.body.querySelectorAll('*').forEach(n => {
+    for (const a of [...n.attributes]) {
+      const name = a.name.toLowerCase(), val = a.value.replace(/[\s\u0000-\u001f]/g, '').toLowerCase();
+      if (name.startsWith('on') || name === 'srcdoc') n.removeAttribute(a.name);
+      else if (['href', 'src', 'xlink:href', 'action', 'formaction'].includes(name) && /^(javascript|vbscript|data:text)/.test(val)) n.removeAttribute(a.name);
+    }
+  });
+  return doc.body.innerHTML;
+}
+// Small Markdown fallback for when the marked library can't load (offline use).
+function basicMarkdown(text) {
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const out = []; let list = null, para = [];
+  const flushPara = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
+  const flushList = () => { if (list) { out.push(`<${list.tag}>` + list.items.map(i => '<li>' + inline(i) + '</li>').join('') + `</${list.tag}>`); list = null; } };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trimEnd(); let m;
+    if (!line.trim()) { flushPara(); flushList(); continue; }
+    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { flushPara(); flushList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if (/^([-*_])\1{2,}\s*$/.test(line.trim())) { flushPara(); flushList(); out.push('<hr>'); continue; }
+    if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); flushList(); out.push('<blockquote><p>' + inline(m[1]) + '</p></blockquote>'); continue; }
+    if ((m = line.match(/^\s*[-*+]\s+(.*)$/)) || (m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      const tag = /^\s*\d/.test(line) ? 'ol' : 'ul';
+      flushPara(); if (list && list.tag !== tag) flushList();
+      if (!list) list = { tag, items: [] };
+      list.items.push(m[1]); continue;
+    }
+    flushList(); para.push(line);
+  }
+  flushPara(); flushList();
+  return out.join('');
+}
+function renderMD(text) {
+  const src = text || '';
+  let html;
+  try { html = (window.marked && marked.parse) ? marked.parse(src) : basicMarkdown(src); }
+  catch (e) { html = basicMarkdown(src); }
+  return sanitizeHTML(html);
+}
 function mdParse(text) {
   if (_mdCache.has(text)) return _mdCache.get(text);
-  const html = marked.parse(text || '');
+  const html = renderMD(text);
   if (_mdCache.size > 200) _mdCache.clear();
   _mdCache.set(text, html);
   return html;
@@ -1460,7 +1593,7 @@ function addEntry() {
   const body  = document.getElementById('j-body').value.trim();
   if (!title || !body) { toast('⚠ Title and entry are required', true); return; }
   journal.unshift({
-    id: Date.now(), title, body,
+    id: newId(), title, body, createdAt: Date.now(), updatedAt: Date.now(),
     tag: document.getElementById('j-tag').value,
     date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})
   });
@@ -1497,7 +1630,7 @@ function saveJournalEdit(id) {
   e.title = title; e.body = body;
   e.tag = document.getElementById(`je-tag-${id}`).value;
   e.editing = false;
-  _mdCache.delete(e.body);
+  e.updatedAt = Date.now();
   renderJournal();
   scheduleSave();
   toast('✦ Entry updated');
@@ -1551,7 +1684,7 @@ function renderJournal() {
               style="font-family:'Cinzel',serif;font-size:1rem;font-weight:600;width:100%;background:var(--input-bg);border:1px solid #3a2910;border-bottom-color:var(--gold-dim);color:var(--gold-light);padding:.45rem .7rem;outline:none;border-radius:2px;"/>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;flex-shrink:0">
-            <span class="entry-meta">${e.date}</span>
+            <span class="entry-meta">${esc(e.date)}</span>
             <select id="je-tag-${e.id}" style="font-family:'Cinzel',serif;font-size:.6rem;background:var(--input-bg);border:1px solid #3a2910;border-bottom-color:var(--gold-dim);color:var(--text-primary);padding:.35rem .5rem;outline:none;border-radius:2px;">
               ${Object.entries(TAG_LABEL).map(([v,l]) => `<option value="${v}"${e.tag===v?' selected':''}>${l}</option>`).join('')}
             </select>
@@ -1575,11 +1708,11 @@ function renderJournal() {
       parts.push(`<div class="journal-entry">
         <div class="entry-header">
           <div>
-            <span class="entry-tag tag-${e.tag}">${TAG_LABEL[e.tag]}</span>
+            <span class="entry-tag tag-${esc(e.tag)}">${TAG_LABEL[e.tag] || 'Other'}</span>
             <div class="entry-title" style="margin-top:.3rem">${esc(e.title)}</div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem">
-            <span class="entry-meta">${e.date}</span>
+            <span class="entry-meta">${esc(e.date)}</span>
             <div style="display:flex;gap:.3rem">
               <button class="btn btn-ghost" onclick="toggleJournalEdit(${e.id})" style="font-size:.6rem;padding:.3rem .7rem">✎ Edit</button>
               <button class="btn btn-danger" onclick="deleteEntry(${e.id})">✕</button>
@@ -1648,10 +1781,10 @@ function renderHistory() {
   }
   el.innerHTML = rollHistory.map(r =>
     `<div class="history-item">` +
-    `<span class="history-die">${r.die}</span>` +
-    `<span class="history-roll">${r.total}</span>` +
-    `<span class="history-note">${r.rolls.length > 1 ? '[' + r.rolls.join(',') + ']' : ''}${r.modifier !== 0 ? (r.modifier > 0 ? '+' : '') + r.modifier : ''}</span>` +
-    `<span class="history-time">${r.time}</span>` +
+    `<span class="history-die">${esc(r.die)}</span>` +
+    `<span class="history-roll">${esc(r.total)}</span>` +
+    `<span class="history-note">${(r.rolls || []).length > 1 ? '[' + esc(r.rolls.join(',')) + ']' : ''}${r.modifier ? (r.modifier > 0 ? '+' : '') + esc(r.modifier) : ''}</span>` +
+    `<span class="history-time">${esc(r.time)}</span>` +
     `</div>`
   ).join('');
 }
@@ -1733,7 +1866,8 @@ function triggerDownload(filename, mimeType, dataOrBytes) {
 // ════════════════════════════════════════════════════
 function getBackupData(selectedIds) {
   const chars = selectedIds ? characters.filter(c => selectedIds.includes(c.id)) : characters;
-  return { version: 2, exportedAt: new Date().toISOString(), characters: chars, journal, rollHistory, bestiary };
+  const data = JSON.parse(serializeData());
+  return { version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), ...data, characters: JSON.parse(JSON.stringify(chars, (k, v) => TRANSIENT_KEYS.has(k) ? undefined : v)) };
 }
 
 function downloadJSON() {
@@ -1753,18 +1887,18 @@ function restoreJSON(e) {
   reader.onload = ev => {
     try {
       const data = JSON.parse(ev.target.result);
-      if (!data.version || !Array.isArray(data.characters)) throw new Error('bad');
-      characters = data.characters || [];
-      journal    = data.journal    || [];
-      rollHistory = data.rollHistory || [];
-      if (Array.isArray(data.bestiary)) bestiary = data.bestiary;
+      if (!data || !(data.version || data.v) || !Array.isArray(data.characters)) throw new Error('bad');
+      const n = normalizeData({ ...data, bestiary: Array.isArray(data.bestiary) ? data.bestiary : bestiary,
+        encounter: data.encounter || { combatants, currentTurn, round } });
+      applyData(n);
       _mdCache.clear();
-      renderBestiary();
+      document.getElementById('round-badge').textContent = 'Round ' + round;
+      renderBestiary(); renderInitiative();
       renderChars(); renderJournal(); renderHistory(); updateBackupStats();
       scheduleSave();
       const p = document.getElementById('restore-preview');
       p.style.display = 'block';
-      p.innerHTML = `✦ Restored: ${characters.length} characters, ${journal.length} journal entries, ${rollHistory.length} rolls.<br><em style="color:#7a6428;font-size:.8rem">Exported ${new Date(data.exportedAt).toLocaleString()}</em>`;
+      p.innerHTML = `✦ Restored: ${characters.length} characters, ${journal.length} journal entries, ${bestiary.length} monsters, ${rollHistory.length} rolls.${data.exportedAt ? `<br><em style="color:#7a6428;font-size:.8rem">Exported ${esc(new Date(data.exportedAt).toLocaleString())}</em>` : ''}`;
       toast('✦ Chronicles restored from backup');
     } catch { toast('⚠ Invalid backup file', true); }
   };
@@ -1911,6 +2045,7 @@ async function exportPDF() {
   const selectedIds = getSelectedCharIds('pdf-char-list');
   if (characters.length >= 2 && !selectedIds.length) { toast('⚠ Select at least one character', true); return; }
   const charsToExport = selectedIds.length ? characters.filter(c => selectedIds.includes(c.id)) : characters;
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠ PDF export needs an internet connection to load its library. JSON backup works offline.', true); return; }
   const progress = document.getElementById('pdf-progress'), bar = document.getElementById('pdf-bar');
   progress.style.display = 'block'; bar.style.width = '5%';
   await new Promise(r => setTimeout(r, 50));
@@ -2139,6 +2274,7 @@ async function exportPDF() {
 
   // Inject AcroForm fields with pdf-lib
   try {
+    if (!window.PDFLib) throw new Error('pdf-lib not loaded');
     const { PDFDocument, rgb, PDFName } = PDFLib;
     const jsPdfBytes = doc.output('arraybuffer');
     const pdfDoc = await PDFDocument.load(jsPdfBytes);
@@ -2374,7 +2510,7 @@ function addCombatant(data) {
     const hp = parseInt(document.getElementById('i-hp').value) || 10;
     const stam = parseInt(document.getElementById('i-cat-stam').value) || 0;
     const t = document.getElementById('i-cat-threat').value;
-    const cb = { id: Date.now() + Math.random(), name, type, cat: true, hp, maxhp: hp,
+    const cb = { id: newId(), name, type, cat: true, hp, maxhp: hp,
       armor: parseInt(document.getElementById('i-cat-armor').value) || 0, stam, maxStam: stam,
       threat: type === 'monster' ? (t === 'X' ? 'X' : parseInt(t) || 0) : 1,
       initMode: type === 'monster' ? document.getElementById('i-cat-init').value : 'roll',
@@ -2391,7 +2527,7 @@ function addCombatant(data) {
   const armorRaw   = document.getElementById('i-armordie').value;
   const armorParts = armorRaw.split('|');
   combatants.push({
-    id:       Date.now() + Math.random(),
+    id:       newId(),
     name,
     initMod:  (data && data.initMod  !== undefined) ? data.initMod  : (parseInt(document.getElementById('i-init').value) || 0),
     initScore: 0,
@@ -2425,7 +2561,7 @@ function importFromChars() {
       const ex = combatants.find(x => x.charId === ch.id) || combatants.find(x => x.type === 'player' && x.name === ch.name);
       if (ex) { Object.assign(ex, data); ex.defeated = (data.status || []).includes('K.O.'); refreshed++; }
       else {
-        const cb = { id: Date.now() + Math.random(), rolls: [], actions: [], specials: [], defeated: (data.status || []).includes('K.O.'), initScore: 0, ac: 0, def: 0, armorDie: 0, armorDR: 0, threat: 1, ...data };
+        const cb = { id: newId(), rolls: [], actions: [], specials: [], defeated: (data.status || []).includes('K.O.'), initScore: 0, ac: 0, def: 0, armorDie: 0, armorDR: 0, threat: 1, ...data };
         if (rolled) catRollFor(cb, 'normal');
         combatants.push(cb); added++;
       }
@@ -2439,7 +2575,7 @@ function importFromChars() {
     if (!combatants.find(x => x.name === c.name)) {
       const acStat = (c.stats || []).find(s => s.name.trim().toUpperCase() === 'AC');
       const ac = acStat ? (parseInt(acStat.val) || 0) : 0;
-      combatants.push({ id:Date.now()+Math.random(), name:c.name, initMod:0, initScore:0, ac, def:0, armorDie:0, armorDR:0, hp:c.hp, maxhp:c.maxhp, type:'player', defeated:false });
+      combatants.push({ id:newId(), name:c.name, initMod:0, initScore:0, ac, def:0, armorDie:0, armorDR:0, hp:c.hp, maxhp:c.maxhp, type:'player', defeated:false });
       added++;
     }
   });
@@ -2534,8 +2670,20 @@ function sortInitiative(doToast = true) {
 }
 
 function removeCombatant(id) {
-  combatants = combatants.filter(c => c.id !== id);
-  if (currentTurn >= combatants.length) currentTurn = 0;
+  if (rulesMode === 'cat') {
+    // currentTurn indexes the D12 turn order; keep pointing at the same slot after removal
+    const order = catBuildOrder(), cur = order[currentTurn];
+    combatants = combatants.filter(c => c.id !== id);
+    const next = catBuildOrder();
+    let i = cur ? next.findIndex(s => s.cid === cur.cid && s.k === cur.k && s.label === cur.label && s.after === cur.after) : -1;
+    if (i < 0) i = Math.min(currentTurn, Math.max(0, next.length - 1));
+    currentTurn = i;
+  } else {
+    const idx = combatants.findIndex(c => c.id === id);
+    combatants = combatants.filter(c => c.id !== id);
+    if (idx > -1 && idx < currentTurn) currentTurn--;
+    if (currentTurn >= combatants.length) currentTurn = 0;
+  }
   renderInitiative();
 }
 
@@ -2544,7 +2692,7 @@ function duplicateCombatant(id) {
   const baseName = src.name.replace(/ #\d+$/, '');
   const re = new RegExp('^' + baseName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '( #\\d+)?$');
   const copies = combatants.filter(c => re.test(c.name));
-  const clone = { ...src, id: Date.now()+Math.random(), name: baseName + ' #' + (copies.length+1), hp: src.maxhp, defeated: false };
+  const clone = { ...src, id: newId(), name: baseName + ' #' + (copies.length+1), hp: src.maxhp, defeated: false };
   if (src.cat) {
     clone.status = []; clone.lastAction = ''; clone.stam = src.maxStam || 0; delete clone.charId;
     clone.actions = [...(src.actions || [])]; clone.specials = [...(src.specials || [])];
@@ -2585,8 +2733,10 @@ function adjustHP(id, delta) {
       if (absorbed > 0) toast('🛡 ' + c.name + ': ' + absorbed + ' absorbed (' + val + ' dealt)');
     }
   }
+  const wasAtZero = c.hp <= 0;
   c.hp = Math.max(0, Math.min(c.maxhp, c.hp + val * delta));
   if (c.hp === 0) c.defeated = true;
+  else if (delta > 0 && wasAtZero) c.defeated = false;
   renderInitiative();
 }
 
@@ -2595,11 +2745,13 @@ function nextTurn() {
   if (!combatants.length) return;
   const alive = combatants.filter(c => !c.defeated);
   if (!alive.length) { toast('All combatants defeated!'); return; }
-  const prev = currentTurn;
-  let attempts = 0;
-  do { currentTurn = (currentTurn + 1) % combatants.length; attempts++; if (attempts > combatants.length) break; }
-  while (combatants[currentTurn] && combatants[currentTurn].defeated);
-  if (currentTurn <= prev && attempts < combatants.length) {
+  let wrapped = false, attempts = 0;
+  do {
+    currentTurn++;
+    if (currentTurn >= combatants.length) { currentTurn = 0; wrapped = true; }
+    attempts++;
+  } while (combatants[currentTurn].defeated && attempts <= combatants.length);
+  if (wrapped) {
     round++;
     document.getElementById('round-badge').textContent = `Round ${round}`;
     toast(`⚔️ Round ${round} begins`);
@@ -3127,14 +3279,14 @@ function catSaveChampion() {
       // keep advancement feats beyond the first, and in-play state
       cat.feats = [cat.feats[0], ...(old.feats || []).slice(1)];
       Object.assign(cat, { way2: old.way2 || null, boon: !!old.boon, stamina: old.stamina, status: old.status || [], heartStones: old.heartStones || 0, staminaStones: old.staminaStones || 0, extraSlots: old.extraSlots || 0, spells: old.spells || '' });
-      c.name = name; c.notes = notes; c.cat = cat;
+      c.name = name; c.notes = notes; c.cat = cat; c.updatedAt = Date.now();
       catSyncCharFields(c);
       toast('✦ Champion updated');
     }
     catCancelEdit(true);
   } else {
     Object.assign(cat, { way2: null, boon: false, status: [], heartStones: 0, staminaStones: 0, extraSlots: 0, spells: '' });
-    const c = { id: Date.now(), name, notes, expanded: true, hp: 0, cat };
+    const c = { id: newId(), name, notes, expanded: true, hp: 0, cat, createdAt: Date.now(), updatedAt: Date.now(), tags: [] };
     const dv = catSyncCharFields(c);
     c.hp = dv.maxHp; c.cat.stamina = dv.maxSt;
     characters.unshift(c);
@@ -3400,7 +3552,7 @@ function catRenderCard(c) {
         <div class="cat-dim" id="adv-desc-${c.id}" style="flex-basis:100%"></div>
       </div>
       ${k.gear ? `<div class="cat-sub">Gear</div><div class="cat-gear">${esc(k.gear)}</div>` : ''}
-      ${c.notes ? `<div class="char-notes">${marked.parse(c.notes)}</div>` : ''}
+      ${c.notes ? `<div class="char-notes">${mdParse(c.notes)}</div>` : ''}
       <div class="char-actions">
         <button class="btn btn-ghost" onclick="catEditChampion(${c.id})" style="font-size:.6rem">✎ Edit in Builder</button>
         <button class="btn btn-danger" onclick="deleteCharacter(${c.id})">✕ Remove</button>
@@ -3558,12 +3710,12 @@ function catSaveMonster() {
   if (!m.name) { toast('⚠ Give the monster a name', true); return; }
   if (editingMonsterId != null) {
     const i = bestiary.findIndex(x => x.id === editingMonsterId);
-    if (i >= 0) bestiary[i] = { ...m, id: editingMonsterId };
+    if (i >= 0) bestiary[i] = { ...bestiary[i], ...m, id: editingMonsterId, updatedAt: Date.now() };
     editingMonsterId = null;
     document.getElementById('mb-save').textContent = '✦ Save to Bestiary';
     toast('✦ Monster updated');
   } else {
-    bestiary.unshift({ ...m, id: Date.now() });
+    bestiary.unshift({ ...m, id: newId(), createdAt: Date.now(), updatedAt: Date.now() });
     toast(`✦ ${catMonsterDisplayName(m)} added to the Bestiary`);
   }
   renderBestiary(); scheduleSave();
@@ -3586,7 +3738,7 @@ function catClearMonsterForm() {
 function catMonsterToCombatant(m, label) {
   const f = catMonsterFinal(m);
   return {
-    id: Date.now() + Math.random(), name: label, type: 'monster', cat: true,
+    id: newId(), name: label, type: 'monster', cat: true,
     hp: f.hp, maxhp: f.hp, armor: f.armor, stam: f.stam, maxStam: f.stam,
     threat: m.threat === 'X' ? 'X' : f.threat, initMode: m.initMode || 'roll', initMod: m.initMod || 0,
     dmgBonus: f.dmg, element: m.element || '', defense: [m.defense, f.extraDef].filter(Boolean).join(' · '),
@@ -3760,7 +3912,7 @@ function catCombatDamage(id, mode) {
   let v = Math.abs(parseInt(inp ? inp.value : 0) || 0);
   if (mode === 'heal') {
     c.hp = Math.min(c.maxhp, c.hp + v);
-    if (c.hp > 0 && c.defeated && catIsPC(c) && !(c.status || []).includes('K.O.')) c.defeated = false;
+    if (c.hp > 0 && c.defeated && !(c.status || []).includes('K.O.')) c.defeated = false;
   } else {
     if (mode === 'hit') { const before = v; v = Math.max(0, v - (parseInt(c.armor) || 0)); if (before !== v) toast(`⛊ ${c.armor} absorbs ${before - v} — ${c.name} takes ${v}`); }
     c.hp -= v;
