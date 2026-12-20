@@ -1175,7 +1175,7 @@ let characters = [], journal = [], rollHistory = [], journalFilter = 'all';
 let showMods = true, isLightMode = false;
 let showInitCol = true, showACCol = true, showDefCol = true, showArmorCol = true, defModeActive = false;
 let combatants = [], currentTurn = 0, round = 1;
-let torchPanelOpen = true, torchTotal = 3600, torchRemaining = 3600, torchInterval = null, torchRunning = false, torchName = 'Torch';
+let torchPanelOpen = true, torchTotal = 3600, torchRemaining = 3600, torchInterval = null, torchRunning = false, torchName = 'Torch', torchEndsAt = 0;
 
 // ════════════════════════════════════════════════════
 // PERSISTENCE
@@ -1226,7 +1226,7 @@ function normalizeData(data) {
     fixId(c); stamp(c);
     c.name = String(c.name || 'Unnamed');
     c.maxhp = Math.max(1, parseInt(c.maxhp) || 10);
-    c.hp = Number.isFinite(parseInt(c.hp)) ? parseInt(c.hp) : c.maxhp;
+    c.hp = Number.isFinite(parseInt(c.hp)) ? Math.max(0, Math.min(c.maxhp, parseInt(c.hp))) : c.maxhp;
     c.stats = objs(c.stats);
     c.tags = Array.isArray(c.tags) ? c.tags.map(String) : [];
     c.resources = objs(c.resources).map(x => ({ name: String(x.name || 'Resource'), abbr: String(x.abbr || ''), cur: parseInt(x.cur) || 0, max: parseInt(x.max) || 0 }));
@@ -1406,8 +1406,8 @@ function addCharacter() {
     cls: document.getElementById('c-class').value.trim() || '—',
     race: document.getElementById('c-race').value.trim() || '—',
     level: document.getElementById('c-level').value.trim() || '1',
-    hp: parseInt(document.getElementById('c-hp').value) || 10,
-    maxhp: parseInt(document.getElementById('c-maxhp').value) || 10,
+    maxhp: Math.max(1, parseInt(document.getElementById('c-maxhp').value) || 10),
+    hp: (v => Number.isFinite(v) ? Math.max(0, v) : 10)(parseInt(document.getElementById('c-hp').value)),
     stats: readFormStats(),
     resources: readFormResources(),
     conditions: [],
@@ -1415,6 +1415,7 @@ function addCharacter() {
     notes: document.getElementById('c-notes').value.trim(),
     expanded: false
   });
+  characters[0].hp = Math.min(characters[0].hp, characters[0].maxhp);
   renderChars();
   scheduleSave();
   ['c-name','c-class','c-race','c-notes'].forEach(id => document.getElementById(id).value = '');
@@ -1426,6 +1427,8 @@ function addCharacter() {
 }
 
 function deleteCharacter(id) {
+  const c = characters.find(x => x.id === id); if (!c) return;
+  if (!confirm(`Remove ${c.name} from the Chronicles? This can't be undone (unless you have a backup).`)) return;
   characters = characters.filter(c => c.id !== id);
   renderChars();
   scheduleSave();
@@ -1499,6 +1502,12 @@ function updateHP(id, delta) {
   if (bar) bar.style.width = pct + '%';
   if (label) label.textContent = c.hp + '/' + c.maxhp;
   if (miniBar) miniBar.style.width = pct + '%';
+  c.updatedAt = Date.now();
+  const linked = combatants.filter(x => x.charId === id);
+  if (linked.length) {
+    linked.forEach(x => { x.hp = Math.min(x.maxhp, c.hp); if (x.hp === 0) x.defeated = true; else if (v * delta > 0) x.defeated = false; });
+    renderInitiative();
+  }
   scheduleSave();
 }
 
@@ -1699,6 +1708,8 @@ function addEntry() {
 }
 
 function deleteEntry(id) {
+  const e = journal.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Delete the journal entry “${e.title}”? This can't be undone (unless you have a backup).`)) return;
   journal = journal.filter(e => e.id !== id);
   renderJournal();
   scheduleSave();
@@ -1832,7 +1843,7 @@ function rollDie(sides, btn) {
 }
 
 function rollCustom(btn) {
-  rollDie(parseInt(document.getElementById('dice-custom').value) || 6, btn);
+  rollDie(Math.max(2, Math.min(1000, parseInt(document.getElementById('dice-custom').value) || 6)), btn);
 }
 
 function displayResult(sides, count, rolls, total, modifier) {
@@ -1962,7 +1973,7 @@ function getBackupData(selectedIds) {
 }
 
 function downloadJSON() {
-  if (!characters.length && !journal.length) { toast('⚠ Nothing to back up yet!', true); return; }
+  if (!characters.length && !journal.length && !bestiary.length && !ruleSets.length && !combatants.length) { toast('⚠ Nothing to back up yet!', true); return; }
   const selectedIds = getSelectedCharIds('json-char-list');
   if (characters.length >= 2 && !selectedIds.length) { toast('⚠ Select at least one character', true); return; }
   const data = getBackupData(selectedIds.length ? selectedIds : null);
@@ -2152,7 +2163,7 @@ async function exportPDF() {
   let pageIndex = 0;
 
   function addField(name, value, xMM, yMM, wMM, hMM, multiline) {
-    fieldSpecs.push({ page: pageIndex, name, value: String(value||''),
+    fieldSpecs.push({ page: pageIndex, name, value: pdfSafe(value),
       x: xMM * MM, y: (H - yMM - hMM) * MM,
       w: wMM * MM, h: hMM * MM, multiline: !!multiline });
   }
@@ -2189,7 +2200,7 @@ async function exportPDF() {
     doc.text(pdfSafe(c.name),ML+5,y+12);
     addField(pfx+'name', c.name, ML+4, y+1, 90, 10);
     doc.setFont('times','italic'); doc.setFontSize(8.5); doc.setTextColor(180,155,100);
-    doc.text('Level '+c.level+'  \u00b7  '+c.race+'  \u00b7  '+c.cls, W-MR-3, y+7, {align:'right'});
+    doc.text(pdfSafe('Level '+c.level+'  \u00b7  '+c.race+'  \u00b7  '+c.cls), W-MR-3, y+7, {align:'right'});
 
     // HP bar in header
     const hpFill = Math.max(0,Math.min(1,c.hp/c.maxhp));
@@ -2212,10 +2223,10 @@ async function exportPDF() {
         doc.rect(bx,y,bw,bh,'F');
         doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(bx,y,bw,bh,'S');
         doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-        doc.text((s.name||'').toUpperCase().slice(0,5),bx+bw/2,y+4,{align:'center'});
+        doc.text(pdfSafe(s.name||'').toUpperCase().slice(0,5),bx+bw/2,y+4,{align:'center'});
         doc.setFont('times','bold'); doc.setFontSize(12); doc.setTextColor(15,10,5);
-        doc.text(s.val!==''?String(s.val):'—',bx+bw/2,y+11.5,{align:'center'});
-        if (s.mod!=='') { doc.setFont('times','italic'); doc.setFontSize(6); doc.setTextColor(100,70,25); doc.text(String(s.mod),bx+bw/2,y+15.2,{align:'center'}); }
+        doc.text(s.val!==''&&s.val!=null?pdfSafe(String(s.val)):'-',bx+bw/2,y+11.5,{align:'center'});
+        if (s.mod!==''&&s.mod!=null) { doc.setFont('times','italic'); doc.setFontSize(6); doc.setTextColor(100,70,25); doc.text(pdfSafe(String(s.mod)),bx+bw/2,y+15.2,{align:'center'}); }
         addField(pfx+'stat_'+idx+'_val', s.val, bx+1, y+5, bw-2, 7);
         addField(pfx+'stat_'+idx+'_mod', s.mod, bx+1, y+12.5, bw-2, 3.5);
       });
@@ -2234,7 +2245,7 @@ async function exportPDF() {
       doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
       doc.text(label.toUpperCase(),leftX+2.5,ly+3.8);
       doc.setFont('times','normal'); doc.setFontSize(9); doc.setTextColor(20,12,5);
-      doc.text(String(val||'—'),leftX+2.5,ly+7.8);
+      doc.text(pdfSafe(String(val||'-')),leftX+2.5,ly+7.8);
       addField(pfx+label.toLowerCase(), val, leftX+1, ly+4.5, leftW-2, 4);
       ly+=10;
     });
@@ -2333,22 +2344,22 @@ async function exportPDF() {
       doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(255,252,245);
       doc.text((tagLabels[e.tag]||'Other').toUpperCase(),ML+15,y+3.5,{align:'center'});
       doc.setFont('times','italic'); doc.setFontSize(7.5); doc.setTextColor(110,80,35);
-      doc.text(e.date,W-MR,y+3.8,{align:'right'}); y+=7;
+      doc.text(pdfSafe(e.date),W-MR,y+3.8,{align:'right'}); y+=7;
 
       y=checkJournalPage(y,10);
       doc.setFont('times','bold'); doc.setFontSize(13); doc.setTextColor(20,12,5);
-      const titleLines=doc.splitTextToSize(e.title,CW);
+      const titleLines=doc.splitTextToSize(pdfSafe(e.title),CW);
       titleLines.forEach(l=>{ y=checkJournalPage(y,7); doc.text(l,ML,y); y+=6.5; });
       doc.setDrawColor(160,130,80); doc.setLineWidth(0.2); doc.line(ML,y,ML+CW,y); y+=4;
 
       const entryStartY=y, entryStartPage=pageIndex;
       if (e.body) {
-        const bodyLines=doc.splitTextToSize(pdfStripInline(e.body),CW);
+        const bodyLines=doc.splitTextToSize(pdfSafe(pdfStripInline(e.body)),CW);
         doc.setFont('times','normal'); doc.setFontSize(8.5); doc.setTextColor(30,20,10);
         for (const line of bodyLines) { y=checkJournalPage(y,5); doc.text(line,ML,y); y+=4.5; }
       }
       const entryH=Math.min(y-entryStartY+2,H-MB-entryStartY-6);
-      if (entryH>4) fieldSpecs.push({page:entryStartPage,name:'journal_'+ei+'_body',value:pdfStripInline(e.body||''),x:ML*MM,y:(H-entryStartY-entryH)*MM,w:CW*MM,h:entryH*MM,multiline:true});
+      if (entryH>4) fieldSpecs.push({page:entryStartPage,name:'journal_'+ei+'_body',value:pdfSafe(pdfStripInline(e.body||'')),x:ML*MM,y:(H-entryStartY-entryH)*MM,w:CW*MM,h:entryH*MM,multiline:true});
 
       y+=3;
       if (ei<journal.length-1) { y=checkJournalPage(y,8); doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.line(ML+20,y,W-MR-20,y); y+=6; }
@@ -2482,7 +2493,8 @@ function torchStartPause() {
   } else {
     if (torchInterval) clearInterval(torchInterval);
     torchRunning = true;
-    torchInterval = setInterval(torchTick, 1000);
+    torchEndsAt = Date.now() + torchRemaining * 1000;
+    torchInterval = setInterval(torchTick, 500);
     document.getElementById('torch-start-btn').textContent = '⏸ Pause';
     document.getElementById('torch-start-btn').className = 'torch-btn torch-btn-pause';
     document.getElementById('torch-label').textContent = torchName + ' — ' + (torchName === 'Spell: Light' ? 'Glowing' : 'Burning');
@@ -2490,7 +2502,9 @@ function torchStartPause() {
 }
 
 function torchTick() {
-  torchRemaining--;
+  const left = Math.ceil((torchEndsAt - Date.now()) / 1000);
+  if (left === torchRemaining) return;
+  torchRemaining = Math.max(0, left);
   if (torchRemaining <= 0) { torchRemaining = 0; clearInterval(torchInterval); torchInterval = null; torchRunning = false; torchOut(); }
   updateTorchDisplay();
 }
@@ -2687,7 +2701,7 @@ function rollGroupInitiative() {
   const roll = Math.floor(Math.random() * 6) + 1;
   const playersFirst = roll >= 4;
   combatants.forEach(c => { c.initScore = initFirstScore(c.type === 'player' ? playersFirst : !playersFirst); });
-  sortInitiative(false); renderInitiative();
+  sortInitiative(false); currentTurn = 0; renderInitiative();
   const resultEl  = document.getElementById('grp-result');
   const dieEl     = document.getElementById('grp-die');
   const verdictEl = document.getElementById('grp-verdict');
@@ -2703,7 +2717,7 @@ function rollContestedInitiative() {
   do { pR = Math.floor(Math.random()*6)+1; eR = Math.floor(Math.random()*6)+1; tries++; } while (pR === eR && tries < 10);
   const playersFirst = pR > eR;
   combatants.forEach(c => { c.initScore = initFirstScore(c.type === 'player' ? playersFirst : !playersFirst); });
-  sortInitiative(false); renderInitiative();
+  sortInitiative(false); currentTurn = 0; renderInitiative();
   const resultEl  = document.getElementById('contested-result');
   const pRollEl   = document.getElementById('cont-player-roll');
   const eRollEl   = document.getElementById('cont-enemy-roll');
@@ -2722,12 +2736,14 @@ function rollIndividualInitiative() {
   const target = document.getElementById('ind-target').value;
   const dice = RS() ? RS().initiative.dice : '1d20';
   combatants.forEach(c => { if (target === 'all' || c.type === target) { c.initScore = rollDice(dice, '1d20').total + (c.initMod||0); } });
-  currentTurn = 0;
-  sortInitiative(false); renderInitiative(); toast(dice + ' initiative rolled!');
+  sortInitiative(false); currentTurn = 0; renderInitiative(); toast(dice + ' initiative rolled!');
 }
 
 function sortInitiative(doToast = true) {
-  combatants.sort((a, b) => lowestFirst() ? ((a.initScore || 99) - (b.initScore || 99)) : (b.initScore - a.initScore));
+  // Sorting mid-round must not hand the turn to someone else
+  const active = combatants[currentTurn];
+  combatants.sort((a, b) => lowestFirst() ? ((a.initScore || 99) - (b.initScore || 99)) : ((b.initScore || 0) - (a.initScore || 0)));
+  if (active) currentTurn = Math.max(0, combatants.indexOf(active));
   renderInitiative();
   if (doToast) toast('↕ Sorted by initiative');
 }
@@ -2747,7 +2763,9 @@ function duplicateCombatant(id) {
   const copies = combatants.filter(c => re.test(c.name));
   const clone = { ...src, id: newId(), name: baseName + ' #' + (copies.length+1), hp: src.maxhp, defeated: false, conditions: [], lastAction: '', actions: [...(src.actions || [])] };
   delete clone.charId;
-  combatants.splice(combatants.findIndex(c => c.id === id) + 1, 0, clone);
+  const at = combatants.findIndex(c => c.id === id) + 1;
+  combatants.splice(at, 0, clone);
+  if (at <= currentTurn) currentTurn++;
   renderInitiative(); toast('⧉ ' + clone.name + ' added');
 }
 
@@ -2766,7 +2784,7 @@ function adjustHP(id, delta) {
   if (delta === -1 && r && r.defense.kind === 'damage_reduction' && (c.ac || 0) > 0) {
     const before = val; val = Math.max(0, val - c.ac);
     toast(`🛡 ${c.name}: ${r.defense.abbr || r.defense.name} ${c.ac} absorbs ${before - val}, takes ${val}`);
-  } else if (delta === -1 && defModeActive) {
+  } else if (delta === -1 && defModeActive && !r) {
     if ((c.armorDie||0) > 0) {
       const dieRoll = Math.floor(Math.random()*c.armorDie)+1;
       const reduced = Math.max(0, val - dieRoll);
@@ -2839,7 +2857,7 @@ function renderInitiativeClassic() {
     return `<div class="init-row${isActive?' active-turn':''}${c.defeated?' defeated':''}">` +
       `<div class="init-num">${c.initScore?`<span style="font-size:.75rem;display:block;line-height:1.1">${c.initScore}</span>`:''}` +
       `<span style="font-size:.65rem;color:var(--gold-dim);font-family:'Cinzel',serif;letter-spacing:.05em">${(c.initMod||0)>=0?'+':''}${c.initMod||0}</span></div>` +
-      `<div><div class="init-name">${esc(c.name)}${defModeActive&&(c.armorDie||0)>0?`<span class="armor-die-badge">d${c.armorDie}</span>`:''}${defModeActive&&!(c.armorDie)&&(c.def||0)>0?`<span class="defense-badge">DEF ${c.def}</span>`:''}</div>` +
+      `<div><div class="init-name">${esc(c.name)}${defModeActive&&!RS()&&(c.armorDie||0)>0?`<span class="armor-die-badge">d${c.armorDie}</span>`:''}${defModeActive&&!RS()&&!(c.armorDie)&&(c.def||0)>0?`<span class="defense-badge">DEF ${c.def}</span>`:''}</div>` +
       `<span class="init-type-badge type-${c.type}">${typeLabel}</span>${combatantExtrasHTML(c)}</div>` +
       `<div class="init-stat init-ac-cell"><span class="init-stat-label">${esc(defAbbr())}</span><span class="init-stat-val">${c.ac||'—'}</span></div>` +
       `<div class="init-stat init-def-cell"><span class="init-stat-label">Defense</span>` +
@@ -3009,18 +3027,19 @@ function charRollStat(id, idx) {
   const r = RS(), chk = r ? r.check : { dice: '1d20', compare: 'roll_over_target', modifier: 'ability_modifier_dnd' };
   const res = rollDice(chk.dice, '1d20');
   const out = document.getElementById('char-roll-' + id);
-  let html;
+  let html, total;
   if (chk.compare === 'roll_under_ability') {
     const score = parseInt(s.val) || 0, ok = res.total <= score;
+    total = res.total;
     html = `<b>${esc(s.name)} ${score}</b>: rolled ${res.n > 1 ? '[' + res.rolls.join(', ') + '] = ' : ''}<b>${res.total}</b> — <span class="${ok ? 'ok' : 'bad'}">${ok ? 'Success' : 'Failure'}</span>`;
   } else {
     const mod = s.mod !== '' && s.mod != null && !isNaN(parseInt(s.mod)) ? parseInt(s.mod) : modFrom(s.val, chk.modifier);
-    const total = res.total + (chk.compare === 'roll_over_target' ? mod : 0);
+    total = res.total + (chk.compare === 'roll_over_target' ? mod : 0);
     html = `<b>${esc(s.name)}</b>: ${res.label}${res.n > 1 ? ' [' + res.rolls.join(', ') + ']' : ' → ' + res.total}${chk.compare === 'roll_over_target' && mod ? ' ' + signed(mod) : ''} = <b>${total}</b>`;
   }
   if (res.n === 1 && r && r.check && r.check.crit_rule && (res.rolls[0] === 1 || res.rolls[0] === res.sides)) html += ` <em>(natural ${res.rolls[0]} — ${esc(r.check.crit_rule)})</em>`;
   if (out) out.innerHTML = html;
-  addToHistory(`${c.name.split(' ')[0]} ${s.name}`, chk.compare === 'roll_under_ability' ? res.total : res.total + (chk.compare === 'roll_over_target' ? modFrom(s.val, chk.modifier) : 0), 0, res.rolls);
+  addToHistory(`${c.name.split(' ')[0]} ${s.name}`, total, 0, res.rolls);
 }
 function charResource(id, idx, delta) {
   const c = characters.find(x => x.id === id); if (!c || !c.resources || !c.resources[idx]) return;
@@ -3086,8 +3105,8 @@ function saveMonster() {
   if (!m.name) { toast('⚠ Give the monster a name', true); return; }
   if (editingMonsterId != null) {
     const i = bestiary.findIndex(x => x.id === editingMonsterId);
-    if (i >= 0) bestiary[i] = { ...bestiary[i], ...m, id: editingMonsterId, updatedAt: Date.now() };
-    toast('✦ Monster updated');
+    if (i >= 0) { bestiary[i] = { ...bestiary[i], ...m, ruleSet: bestiary[i].ruleSet || m.ruleSet, id: editingMonsterId, updatedAt: Date.now() }; toast('✦ Monster updated'); }
+    else { bestiary.unshift({ ...m, id: newId(), createdAt: Date.now(), updatedAt: Date.now() }); toast(`✦ ${m.name} added to the Bestiary`); }
   } else {
     bestiary.unshift({ ...m, id: newId(), createdAt: Date.now(), updatedAt: Date.now() });
     toast(`✦ ${m.name} added to the Bestiary`);
@@ -3101,7 +3120,13 @@ function editMonster(id) {
   document.getElementById('mb-save').textContent = '✦ Update Monster';
   document.getElementById('monster-builder').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function deleteMonster(id) { bestiary = bestiary.filter(x => x.id !== id); renderBestiary(); scheduleSave(); }
+function deleteMonster(id) {
+  const m = bestiary.find(x => x.id === id); if (!m) return;
+  if (!confirm(`Delete ${m.name} from the Bestiary?`)) return;
+  bestiary = bestiary.filter(x => x.id !== id);
+  if (editingMonsterId === id) clearMonsterForm(true);
+  renderBestiary(); scheduleSave();
+}
 function clearMonsterForm(silent) {
   editingMonsterId = null;
   document.getElementById('mb-save').textContent = '✦ Save to Bestiary';
@@ -3329,7 +3354,9 @@ function migrateLegacyCat(data) {
 
 function pdfSafe(t) {
   return String(t || '').replace(/\u2665/g, 'Hearts').replace(/\u25c6/g, 'Stamina').replace(/\u26ca/g, 'Armor')
-    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2014\u2013\u2212]/g, '-').replace(/\u2026/g, '...').replace(/\u00d7/g, 'x');
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2014\u2013\u2212]/g, '-').replace(/\u2026/g, '...').replace(/\u00d7/g, 'x')
+    // The PDF fonts only cover Latin-1; anything else (emoji, symbols) would print as garbage or break the form fields
+    .replace(/[^\t\n\r\x20-\x7e\xa0-\xff]/gu, '').replace(/[ \t]{2,}/g, ' ');
 }
 
 
