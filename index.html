@@ -979,15 +979,54 @@ body.light-mode .cat-init{color:#6a4808;}
     <div>
       <div class="card">
         <div class="section-title">Settings</div>
-        <label for="ai-key">Claude API key</label>
-        <div style="display:flex;gap:.4rem"><input type="password" id="ai-key" placeholder="sk-ant-…" autocomplete="off" onchange="aiSaveSettings()"/><button class="btn btn-ghost" onclick="aiForgetKey()" title="Remove the key from this browser" style="font-size:.55rem;white-space:nowrap">Forget</button></div>
-        <div class="ai-note">Stored only in this browser, never in backups or exports. Anyone using this browser can use it, so keep it to your own device. Get a key at console.anthropic.com. Usage is billed to that account.</div>
-        <label for="ai-model" style="margin-top:.8rem">Model</label>
-        <select id="ai-model" onchange="aiSaveSettings()">
-          <option value="claude-opus-5-5">Claude Opus 5.5 (best quality)</option>
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (balanced, about half the cost)</option>
-          <option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option>
+        <label for="ai-provider">AI provider</label>
+        <select id="ai-provider" onchange="aiProviderChanged()">
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="gemini">Gemini (Google)</option>
+          <option value="ollama">Ollama (free, runs on your computer)</option>
         </select>
+        <div id="ai-set-claude" style="margin-top:.8rem">
+          <label for="ai-key">Claude API key</label>
+          <div style="display:flex;gap:.4rem"><input type="password" id="ai-key" placeholder="sk-ant-…" autocomplete="off" onchange="aiSaveSettings()"/><button class="btn btn-ghost" onclick="aiForgetKey('claude')" title="Remove the key from this browser" style="font-size:.55rem;white-space:nowrap">Forget</button></div>
+          <div class="ai-note">Stored only in this browser, never in backups or exports. Anyone using this browser can use it, so keep it to your own device. Get a key at console.anthropic.com. Usage is billed to that account.</div>
+          <label for="ai-model" style="margin-top:.8rem">Model</label>
+          <select id="ai-model" onchange="aiSaveSettings()">
+            <option value="claude-opus-5-5">Claude Opus 5.5 (best quality)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (balanced, about half the cost)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (fastest, cheapest)</option>
+          </select>
+        </div>
+        <div id="ai-set-gemini" style="margin-top:.8rem;display:none">
+          <label for="ai-gkey">Gemini API key</label>
+          <div style="display:flex;gap:.4rem"><input type="password" id="ai-gkey" placeholder="AIza…" autocomplete="off" onchange="aiSaveSettings()"/><button class="btn btn-ghost" onclick="aiForgetKey('gemini')" title="Remove the key from this browser" style="font-size:.55rem;white-space:nowrap">Forget</button></div>
+          <div class="ai-note">Stored only in this browser, never in backups or exports. Get a key at aistudio.google.com. Usage is billed to that Google account.</div>
+          <label for="ai-gmodel" style="margin-top:.8rem">Model</label>
+          <select id="ai-gmodel" onchange="aiSaveSettings()">
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (balanced, recommended)</option>
+            <option value="gemini-4-argon">Gemini 4 Argon (best quality)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (fastest, cheapest)</option>
+          </select>
+        </div>
+        <div id="ai-set-ollama" style="margin-top:.8rem;display:none">
+          <label for="ai-ourl">Ollama address</label>
+          <input type="text" id="ai-ourl" placeholder="http://localhost:11434" autocomplete="off" onchange="aiSaveSettings()"/>
+          <label for="ai-omodel" style="margin-top:.8rem">Model</label>
+          <div style="display:flex;gap:.4rem"><input type="text" id="ai-omodel" list="ai-omodels" placeholder="e.g. qwen3" autocomplete="off" onchange="aiSaveSettings()"/><button class="btn btn-ghost" onclick="aiOllamaModels()" style="font-size:.55rem;white-space:nowrap">Find my models</button></div>
+          <datalist id="ai-omodels"></datalist>
+          <div class="ai-note" id="ai-ostatus"></div>
+          <div class="ai-note">Free and private: nothing leaves your computer. Pick a model that supports tools (Ollama's library tags these). Local models are slower and less accurate than Claude or Gemini, and they read PDFs as text only.</div>
+          <details class="ai-note" style="margin-top:.5rem"><summary style="cursor:pointer">Setting up Ollama</summary>
+            <ol style="margin:.4rem 0 0 1.1rem;line-height:1.5">
+              <li>Install Ollama from ollama.com and download a model, e.g. <code>ollama pull qwen3</code>.</li>
+              <li>Ollama only answers web pages it trusts, so allow this page with the <code>OLLAMA_ORIGINS</code> setting:<br>
+                <b>Windows:</b> run <code>setx OLLAMA_ORIGINS "*"</code> in a terminal, then quit Ollama from the tray and start it again.<br>
+                <b>Mac:</b> run <code>launchctl setenv OLLAMA_ORIGINS "*"</code> in Terminal, then quit and reopen the Ollama app.<br>
+                <b>Linux:</b> run <code>sudo systemctl edit ollama</code>, add <code>[Service]</code> and <code>Environment="OLLAMA_ORIGINS=*"</code>, then <code>sudo systemctl restart ollama</code>.</li>
+              <li>Press <b>Find my models</b> above to check the connection.</li>
+            </ol>
+            <div style="margin-top:.4rem">"*" lets any web page open on this computer use your Ollama. If The Chronicles is hosted on a website, you can put that site's address instead of "*".</div>
+          </details>
+        </div>
       </div>
       <div class="card">
         <div class="section-title">Your rules</div>
@@ -1000,7 +1039,7 @@ body.light-mode .cat-init{color:#6a4808;}
         </div>
         <button class="btn btn-ghost" onclick="document.querySelector('.nav-btn[data-tab=rules]').click();generateRuleSet()" style="font-size:.58rem;margin-top:.6rem;width:100%">⚙ Build a rule set for the app from these rules</button>
         <div id="ai-pdf-list"></div>
-        <div class="ai-note" id="ai-pdf-note">PDFs are kept in this browser only (not in JSON backups). <b>Whole PDF</b> lets Claude see tables and layout but costs roughly 1,500–3,000 tokens a page. <b>Text only</b> sends just the words and costs far less.</div>
+        <div class="ai-note" id="ai-pdf-note">PDFs are kept in this browser only (not in JSON backups). <b>Whole PDF</b> lets Claude or Gemini see tables and layout but costs roughly 1,500–3,000 tokens a page. <b>Text only</b> sends just the words and costs far less. Ollama always gets the text.</div>
       </div>
     </div>
   </div>
@@ -3214,35 +3253,21 @@ let _rsGenerating = false;
 async function generateRuleSet() {
   if (_rsGenerating) return;
   const status = document.getElementById('rs-gen-status'), btn = document.getElementById('rs-gen-btn');
-  if (!aiGetKey()) { toast('⚠ Add your Claude API key on the Assistant tab first', true); return; }
-  const rules = document.getElementById('ai-rules').value.trim();
-  let parts;
-  try { parts = aiRulebookParts(); } catch (e) { toast('⚠ ' + e.message, true); return; }
-  if (!rules && !parts.textBooks && !parts.docs.length) { toast('⚠ Load your rules (text or PDF) on the Assistant tab first', true); return; }
+  const why = aiNotReady();
+  if (why) { toast('⚠ ' + why.replace('in the Assistant settings', 'on the Assistant tab'), true); return; }
+  const prov = aiProvider();
+  let m;
+  try { m = aiRulesMaterial(prov); } catch (e) { toast('⚠ ' + e.message, true); return; }
+  if (!m.allRules && !m.whole.length) {
+    toast(m.skipped.length ? '⚠ Ollama can only read PDFs with a text layer, and these look scanned: ' + m.skipped.join(', ') : '⚠ Load your rules (text or PDF) on the Assistant tab first', true);
+    return;
+  }
   _rsGenerating = true; btn.disabled = true;
-  status.textContent = 'Reading your rules and building the rule set… this can take a minute or two.';
-  const allText = [rules, parts.textBooks].filter(Boolean).join('\n\n');
-  const model = document.getElementById('ai-model').value;
-  const body = {
-    model, max_tokens: 32000,
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: RULESET_SCHEMA } },
-    system: 'You turn tabletop RPG rules into a structured rule set for a GM\'s campaign tool. Use only what the provided rules say; where they are silent, pick the closest sensible value and say so in the relevant description. Keep descriptions short and practical for use at the table.',
-    messages: [{ role: 'user', content: [
-      ...parts.docs.map(x => { const { cache_control, ...rest } = x; return rest; }),
-      { type: 'text', text: (allText ? '<rules>\n' + allText + '\n</rules>\n\n' : '') + 'Build the rule set for this game from the rules above' + (parts.docs.length ? ' and the attached PDFs' : '') + '. If the material covers more than one game, use the main one.' }
-    ] }]
-  };
-  const headers = { 'content-type': 'application/json', 'x-api-key': aiGetKey(), 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
-  if (model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5') { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
+  status.textContent = 'Reading your rules and building the rule set… this can take a minute or two' + (prov === 'ollama' ? ', or longer on a local model.' : '.');
+  const system = 'You turn tabletop RPG rules into a structured rule set for a GM\'s campaign tool. Use only what the provided rules say; where they are silent, pick the closest sensible value and say so in the relevant description. Keep descriptions short and practical for use at the table.';
+  const makePrompt = mm => (mm.allRules ? '<rules>\n' + mm.allRules + '\n</rules>\n\n' : '') + 'Build the rule set for this game from the rules above' + (mm.whole.length ? ' and the attached PDFs' : '') + '. If the material covers more than one game, use the main one.';
   try {
-    let res;
-    try { res = await fetch(AI_API_URL, { method: 'POST', headers, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error('Could not reach the Claude API. Check your internet connection.'); }
-    let data = null; try { data = await res.json(); } catch (e) {}
-    if (!res.ok) throw new Error((data && data.error && data.error.message) || 'HTTP ' + res.status);
-    if (data.stop_reason === 'refusal') throw new Error('The model declined this request.');
-    if (data.stop_reason === 'max_tokens') throw new Error('The rule set was too long and got cut off. Try "Text only" for big PDFs, or trim the rules.');
-    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const text = await AI[prov].structured(system, makePrompt, RULESET_SCHEMA, 32000);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error('The reply wasn\'t a valid rule set. Try again.'); }
     const rs = normalizeRuleSet(obj);
     ruleSets.push(rs);
@@ -3522,7 +3547,7 @@ const AI_TOOLS = [
     description: 'Read the full text of one journal entry by its id.',
     input_schema: { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'number', description: 'The entry id from list_journal_entries.' } } } },
   { name: 'list_characters', strict: true,
-    description: 'List the party characters with their class or Way, race or Kin, level or HOPE, hit points and a short note excerpt.',
+    description: 'List the party characters with their class, race, level, hit points, stats, resources, conditions and a short note excerpt.',
     input_schema: { type: 'object', additionalProperties: false, required: [], properties: {} } },
   { name: 'create_journal_entry', strict: true,
     description: 'Save a new journal entry (an NPC, a session recap, a quest, lore or a note). It is added to the top of the journal. It cannot change or delete existing entries.',
@@ -3596,24 +3621,27 @@ function aiAddLog(kind, html) {
 function aiRenderWelcome() {
   const log = document.getElementById('ai-log'); if (!log) return;
   log.innerHTML = '';
-  const hasKey = !!aiGetKey();
-  aiAddLog('assistant', hasKey
+  aiAddLog('assistant', !aiNotReady()
     ? mdParse('Ready. Ask me to **create an NPC**, **recap the last session**, or **rule on a question** from the rules you paste on the right. I can read your journal and party, and I save new entries only when that\'s part of the job.')
-    : mdParse('To start, paste your **Claude API key** in Settings. Everything else in The Chronicles works without it.'));
+    : mdParse('To start, pick an AI provider in Settings: paste a **Claude** or **Gemini** API key, or connect **Ollama** to use a free model on your own computer. Everything else in The Chronicles works without it.'));
 }
 
 function aiGetKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } }
 function aiSaveSettings() {
-  const k = document.getElementById('ai-key').value.trim();
-  try {
-    if (k) localStorage.setItem(AI_KEY_STORE, k); else localStorage.removeItem(AI_KEY_STORE);
-    localStorage.setItem(AI_MODEL_STORE, document.getElementById('ai-model').value);
-  } catch (e) {}
+  const k = document.getElementById('ai-key').value.trim(), g = document.getElementById('ai-gkey').value.trim();
+  aiLSet(AI_KEY_STORE, k);
+  aiLSet(AI_GEMINI_KEY_STORE, g);
+  aiLSet(AI_PROVIDER_STORE, aiProvider());
+  aiLSet(AI_MODEL_STORE, document.getElementById('ai-model').value);
+  aiLSet(AI_GEMINI_MODEL_STORE, document.getElementById('ai-gmodel').value);
+  aiLSet(AI_OLLAMA_URL_STORE, document.getElementById('ai-ourl').value.trim());
+  aiLSet(AI_OLLAMA_MODEL_STORE, document.getElementById('ai-omodel').value.trim());
   aiUpdateStatus();
+  if (!aiBusy && !aiHistory.length) aiRenderWelcome();
 }
-function aiForgetKey() {
-  document.getElementById('ai-key').value = '';
-  try { localStorage.removeItem(AI_KEY_STORE); } catch (e) {}
+function aiForgetKey(which) {
+  document.getElementById(which === 'gemini' ? 'ai-gkey' : 'ai-key').value = '';
+  aiLSet(which === 'gemini' ? AI_GEMINI_KEY_STORE : AI_KEY_STORE, '');
   aiUpdateStatus(); aiRenderWelcome(); toast('API key removed from this browser');
 }
 let _aiRulesTimer = null;
@@ -3639,17 +3667,21 @@ function aiLoadRulesFile(e) {
 }
 function aiUpdateStatus() {
   const el = document.getElementById('ai-status'); if (!el) return;
-  const m = document.getElementById('ai-model');
-  el.textContent = aiGetKey() ? '· ' + (m.options[m.selectedIndex] || {}).text.split(' (')[0] : '· no API key';
+  const why = aiNotReady();
+  el.textContent = '· ' + (why ? AI_PROVIDER_NAME[aiProvider()] + ' not set up' : aiModelLabel());
 }
 function aiInit() {
   const k = document.getElementById('ai-key'); if (!k) return;
   k.value = aiGetKey();
-  try {
-    const m = localStorage.getItem(AI_MODEL_STORE);
-    if (m && [...document.getElementById('ai-model').options].some(o => o.value === m)) document.getElementById('ai-model').value = m;
-    document.getElementById('ai-rules').value = localStorage.getItem(AI_RULES_STORE) || '';
-  } catch (e) {}
+  document.getElementById('ai-gkey').value = aiGeminiKey();
+  const pick = (id, v) => { const el = document.getElementById(id); if (v && [...el.options].some(o => o.value === v)) el.value = v; };
+  pick('ai-provider', aiLS(AI_PROVIDER_STORE));
+  pick('ai-model', aiLS(AI_MODEL_STORE));
+  pick('ai-gmodel', aiLS(AI_GEMINI_MODEL_STORE));
+  document.getElementById('ai-ourl').value = aiLS(AI_OLLAMA_URL_STORE);
+  document.getElementById('ai-omodel').value = aiLS(AI_OLLAMA_MODEL_STORE);
+  try { document.getElementById('ai-rules').value = localStorage.getItem(AI_RULES_STORE) || ''; } catch (e) {}
+  ['claude', 'gemini', 'ollama'].forEach(x => { document.getElementById('ai-set-' + x).style.display = x === aiProvider() ? '' : 'none'; });
   aiCountRules(); aiUpdateStatus(); aiRenderWelcome();
   aiLoadPdfs();
 }
@@ -3778,8 +3810,8 @@ function aiRenderPdfs() {
   const el = document.getElementById('ai-pdf-list'); if (!el) return;
   el.innerHTML = aiPdfs.map(p => `<div class="ai-pdf">
       <div><div class="ai-pdf-name">📄 ${esc(p.name)}</div>
-      <div class="ai-pdf-meta">${p.pages ? p.pages + ' pages · ' : ''}${p.size < 1048576 ? Math.max(1, Math.round(p.size / 1024)) + ' KB' : (p.size / 1048576).toFixed(1) + ' MB'} · ~${Math.round(aiPdfTokens(p) / 1000).toLocaleString()}k tokens per chat${p.mode === 'text' ? ` · ${p.words.toLocaleString()} words` : ''}</div></div>
-      <select onchange="aiSetPdfMode(${p.id},this.value)" title="How this file is sent to Claude">
+      <div class="ai-pdf-meta">${p.pages ? p.pages + ' pages · ' : ''}${p.size < 1048576 ? Math.max(1, Math.round(p.size / 1024)) + ' KB' : (p.size / 1048576).toFixed(1) + ' MB'} · ~${Math.round(aiPdfTokens(p) / 1000).toLocaleString()}k tokens per chat${p.mode === 'text' ? ` · ${p.words.toLocaleString()} words` : ''}${aiProvider() === 'ollama' ? (p.text ? ' · Ollama reads the text' : ' · ⚠ no text found, Ollama can\'t read this one') : ''}</div></div>
+      <select onchange="aiSetPdfMode(${p.id},this.value)" title="How this file is sent to Claude or Gemini (Ollama always gets the text)">
         <option value="text"${p.mode === 'text' ? ' selected' : ''}>Text only</option>
         <option value="pdf"${p.mode === 'pdf' ? ' selected' : ''}>Whole PDF</option>
       </select>
@@ -3791,42 +3823,86 @@ function aiToBase64(buf) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
-// Builds the rulebook parts of a request: text goes into the cached system prompt,
-// whole PDFs go as document blocks at the start of the first user message.
-function aiRulebookParts() {
-  const textBooks = aiPdfs.filter(p => p.mode === 'text' && p.text)
-    .map(p => `<rulebook file="${p.name.replace(/"/g, "'")}">\n${p.text}\n</rulebook>`).join('\n\n');
-  const whole = aiPdfs.filter(p => p.mode === 'pdf' && p.data);
-  const bytes = whole.reduce((s, p) => s + p.size, 0);
-  if (bytes > AI_PDF_REQUEST_BYTES) throw new Error(`The PDFs set to "Whole PDF" add up to ${(bytes / 1048576).toFixed(0)} MB, over what fits in one request. Switch some to "Text only".`);
-  const pages = whole.reduce((s, p) => s + (p.pages || 0), 0);
-  if (pages > 600) throw new Error(`The PDFs set to "Whole PDF" have ${pages} pages; Claude reads at most 600 per request. Switch some to "Text only".`);
-  const docs = whole.map(p => ({ type: 'document', title: p.name, source: { type: 'base64', media_type: 'application/pdf', data: aiB64Cache.get(p.id) || aiB64Cache.set(p.id, aiToBase64(p.data)).get(p.id) } }));
-  if (docs.length) docs[docs.length - 1].cache_control = { type: 'ephemeral' };
-  return { textBooks, docs };
+// ── AI providers: Claude (Anthropic), Gemini (Google) or Ollama (runs on this computer) ──
+// Each provider turns the same conversation, tools and rules into its own API format.
+// Keys and addresses stay in this browser's storage and are never put in backups or exports.
+const AI_PROVIDER_STORE = 'Chronicles_ai_provider';
+const AI_GEMINI_KEY_STORE = 'Chronicles_gemini_key', AI_GEMINI_MODEL_STORE = 'Chronicles_gemini_model';
+const AI_OLLAMA_URL_STORE = 'Chronicles_ollama_url', AI_OLLAMA_MODEL_STORE = 'Chronicles_ollama_model';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const AI_GEMINI_INLINE_BYTES = 18 * 1024 * 1024;  // Gemini takes about 20 MB of inline files per request
+const AI_PROVIDER_NAME = { claude: 'Claude', gemini: 'Gemini', ollama: 'Ollama' };
+
+function aiLS(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function aiLSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+function aiProvider() { const v = (document.getElementById('ai-provider') || {}).value; return AI_PROVIDER_NAME[v] ? v : 'claude'; }
+function aiGeminiKey() { return aiLS(AI_GEMINI_KEY_STORE); }
+function aiOllamaUrl() { return ((document.getElementById('ai-ourl') || {}).value || '').trim().replace(/\/+$/, '') || 'http://localhost:11434'; }
+function aiModelId() {
+  const p = aiProvider();
+  if (p === 'gemini') return document.getElementById('ai-gmodel').value;
+  if (p === 'ollama') return document.getElementById('ai-omodel').value.trim();
+  return document.getElementById('ai-model').value;
+}
+function aiModelLabel() {
+  const p = aiProvider();
+  if (p === 'ollama') return 'Ollama · ' + (aiModelId() || 'no model');
+  const s = document.getElementById(p === 'gemini' ? 'ai-gmodel' : 'ai-model');
+  return ((s.options[s.selectedIndex] || {}).text || '').split(' (')[0];
+}
+// Empty when the chosen provider is ready, otherwise what the GM still needs to do
+function aiNotReady() {
+  const p = aiProvider();
+  if (p === 'claude' && !aiGetKey()) return 'Add your Claude API key in the Assistant settings first';
+  if (p === 'gemini' && !aiGeminiKey()) return 'Add your Gemini API key in the Assistant settings first';
+  if (p === 'ollama' && !aiModelId()) return 'Pick an Ollama model in the Assistant settings first';
+  return '';
 }
 
-function aiBuildRequest() {
-  const model = document.getElementById('ai-model').value;
+// The rules the GM loaded, shaped for one provider. Ollama can't read PDF files, so it always gets their text.
+function aiRulesMaterial(p) {
   const rules = document.getElementById('ai-rules').value.trim();
-  const { textBooks, docs } = aiRulebookParts();
-  const allRules = [rules, textBooks].filter(Boolean).join('\n\n');
-  // Whole PDFs ride at the front of the first user message every time, so the prefix stays the same and caches
-  const messages = docs.length ? aiHistory.map((m, i) => i === 0
-    ? { role: 'user', content: [...docs, { type: 'text', text: 'The attached PDF(s) are part of the GM\'s rules.\n\n' + (typeof m.content === 'string' ? m.content : '') }] }
-    : m) : aiHistory;
-  const body = {
-    model, max_tokens: 16000,
-    output_config: { effort: 'medium' },
-    // Instructions and rules first, cached; the growing conversation is cached automatically after it
-    system: [
-      { type: 'text', text: AI_SYSTEM },
-      { type: 'text', text: allRules ? '<rules>\n' + allRules + '\n</rules>' : (docs.length ? '<rules>(See the attached rules PDFs.)</rules>' : '<rules>(The GM has not provided any rules text yet.)</rules>'), cache_control: { type: 'ephemeral' } }
-    ],
-    cache_control: { type: 'ephemeral' },
-    tools: AI_TOOLS,
-    messages
-  };
+  const asText = aiPdfs.filter(x => x.text && (p === 'ollama' || x.mode === 'text'));
+  const textBooks = asText.map(x => `<rulebook file="${x.name.replace(/"/g, "'")}">\n${x.text}\n</rulebook>`).join('\n\n');
+  const whole = p === 'ollama' ? [] : aiPdfs.filter(x => x.mode === 'pdf' && x.data);
+  const skipped = p === 'ollama' ? aiPdfs.filter(x => !x.text).map(x => x.name) : [];
+  const bytes = whole.reduce((s, x) => s + x.size, 0), pages = whole.reduce((s, x) => s + (x.pages || 0), 0);
+  const cap = p === 'gemini' ? AI_GEMINI_INLINE_BYTES : AI_PDF_REQUEST_BYTES;
+  if (bytes > cap) throw new Error(`The PDFs set to "Whole PDF" add up to ${(bytes / 1048576).toFixed(0)} MB, more than ${AI_PROVIDER_NAME[p]} takes in one request. Switch some to "Text only".`);
+  if (p === 'claude' && pages > 600) throw new Error(`The PDFs set to "Whole PDF" have ${pages} pages; Claude reads at most 600 per request. Switch some to "Text only".`);
+  return { allRules: [rules, textBooks].filter(Boolean).join('\n\n'), whole, skipped };
+}
+function aiRulesBlock(m) {
+  return m.allRules ? '<rules>\n' + m.allRules + '\n</rules>' : (m.whole.length ? '<rules>(See the attached rules PDFs.)</rules>' : '<rules>(The GM has not provided any rules text yet.)</rules>');
+}
+function aiB64(p) { return aiB64Cache.get(p.id) || aiB64Cache.set(p.id, aiToBase64(p.data)).get(p.id); }
+function aiFirstText(text) { return 'The attached PDF(s) are part of the GM\'s rules.\n\n' + text; }
+
+async function aiFetchJSON(url, opts, p) {
+  let res;
+  try { res = await fetch(url, opts); }
+  catch (e) {
+    throw new Error(p === 'ollama'
+      ? `Couldn't reach Ollama at ${aiOllamaUrl()}. Check that Ollama is running and allows this page (see "Setting up Ollama" in the Assistant settings).`
+      : `Could not reach the ${AI_PROVIDER_NAME[p]} API. Check your internet connection.`);
+  }
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const msg = data && data.error ? (typeof data.error === 'string' ? data.error : data.error.message || JSON.stringify(data.error)) : 'HTTP ' + res.status;
+    if (p === 'ollama') {
+      if (res.status === 403) throw new Error('Ollama refused this page. Set OLLAMA_ORIGINS as shown in "Setting up Ollama", then restart Ollama.');
+      if (res.status === 404) throw new Error(`Ollama: ${msg}. Pick an installed model, or download it with "ollama pull ${aiModelId()}".`);
+      throw new Error('Ollama: ' + msg);
+    }
+    if (res.status === 401 || /API key not valid|API_KEY_INVALID/i.test(msg)) throw new Error('The API key was rejected. Check it in Settings. (' + msg + ')');
+    if (res.status === 429) throw new Error('Rate limit reached. Wait a moment and try again. (' + msg + ')');
+    if (res.status === 529 || res.status >= 500) throw new Error(`The ${AI_PROVIDER_NAME[p]} API is busy or having trouble. Try again shortly. (${msg})`);
+    throw new Error(msg);
+  }
+  return data || {};
+}
+
+function aiClaudeHeaders(body) {
   const headers = {
     'content-type': 'application/json',
     'x-api-key': aiGetKey(),
@@ -3835,69 +3911,218 @@ function aiBuildRequest() {
     'anthropic-dangerous-direct-browser-access': 'true'
   };
   // If a safety check declines a request, let the API retry it on a suitable fallback model
-  if (model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5') {
+  if (body.model === 'claude-opus-5-5' || body.model === 'claude-sonnet-5-5') {
     body.fallbacks = 'default';
     headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
   }
-  return { headers, body };
+  return headers;
 }
+async function aiGemini(body, model) {
+  return aiFetchJSON(GEMINI_API_BASE + encodeURIComponent(model) + ':generateContent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': aiGeminiKey() }, body: JSON.stringify(body) }, 'gemini');
+}
+async function aiOllama(body) {
+  return aiFetchJSON(aiOllamaUrl() + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, 'ollama');
+}
+// Local models default to a small context window, which would silently cut off long rules
+function aiOllamaCtx(chars, reply) {
+  const need = Math.ceil(chars / 3.5) + reply;
+  return Math.min(65536, Math.max(8192, Math.ceil(need / 4096) * 4096));
+}
+function aiGeminiTurn(data) {
+  const cand = (data.candidates || [])[0];
+  if (!cand) return { msg: null, text: '', calls: [], stop: 'refusal', reason: (data.promptFeedback || {}).blockReason || '' };
+  const parts = (cand.content && cand.content.parts) || [];
+  const calls = parts.filter(x => x.functionCall).map((x, i) => ({ id: x.functionCall.id || 'call_' + i, gid: x.functionCall.id || '', name: x.functionCall.name, input: x.functionCall.args || {} }));
+  const fr = cand.finishReason || 'STOP';
+  const stop = calls.length ? 'tool' : fr === 'MAX_TOKENS' ? 'max' : fr === 'STOP' ? 'end'
+    : ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION', 'IMAGE_SAFETY'].includes(fr) ? 'refusal' : 'other';
+  return { msg: parts.length ? { role: 'model', parts } : null, text: parts.filter(x => x.text && !x.thought).map(x => x.text).join(''), calls, stop, reason: fr };
+}
+function aiJSONText(t) { return String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''); }
 
-async function aiCall() {
-  const { headers, body } = aiBuildRequest();
-  let res;
-  try { res = await fetch(AI_API_URL, { method: 'POST', headers, body: JSON.stringify(body) }); }
-  catch (e) { throw new Error('Could not reach the Claude API. Check your internet connection.'); }
-  let data = null; try { data = await res.json(); } catch (e) {}
-  if (!res.ok) {
-    const msg = data && data.error && data.error.message ? data.error.message : 'HTTP ' + res.status;
-    if (res.status === 401) throw new Error('The API key was rejected. Check it in Settings. (' + msg + ')');
-    if (res.status === 429) throw new Error('Rate limit reached. Wait a moment and try again. (' + msg + ')');
-    if (res.status === 529 || res.status >= 500) throw new Error('The Claude API is busy or having trouble. Try again shortly. (' + msg + ')');
-    throw new Error(msg);
+const AI = {
+  claude: {
+    user: text => ({ role: 'user', content: text }),
+    async turn(history) {
+      const m = aiRulesMaterial('claude');
+      const docs = m.whole.map(p => ({ type: 'document', title: p.name, source: { type: 'base64', media_type: 'application/pdf', data: aiB64(p) } }));
+      if (docs.length) docs[docs.length - 1].cache_control = { type: 'ephemeral' };
+      // Whole PDFs ride at the front of the first user message every time, so the prefix stays the same and caches
+      const messages = docs.length ? history.map((x, i) => i === 0 ? { role: 'user', content: [...docs, { type: 'text', text: aiFirstText(typeof x.content === 'string' ? x.content : '') }] } : x) : history;
+      const body = {
+        model: aiModelId(), max_tokens: 16000,
+        output_config: { effort: 'medium' },
+        // Instructions and rules first, cached; the growing conversation is cached automatically after it
+        system: [{ type: 'text', text: AI_SYSTEM }, { type: 'text', text: aiRulesBlock(m), cache_control: { type: 'ephemeral' } }],
+        cache_control: { type: 'ephemeral' },
+        tools: AI_TOOLS,
+        messages
+      };
+      const headers = aiClaudeHeaders(body);
+      const data = await aiFetchJSON(AI_API_URL, { method: 'POST', headers, body: JSON.stringify(body) }, 'claude');
+      const content = Array.isArray(data.content) ? data.content : [];
+      return { msg: { role: 'assistant', content }, // the whole reply, thinking blocks included, so the conversation can continue
+        text: content.filter(b => b.type === 'text' && b.text).map(b => b.text).join('\n\n'),
+        calls: content.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, name: b.name, input: b.input })),
+        stop: { refusal: 'refusal', max_tokens: 'max', tool_use: 'tool' }[data.stop_reason] || 'end', reason: data.stop_reason };
+    },
+    // All results for one turn go back together in a single user message
+    results: (calls, outs) => [{ role: 'user', content: calls.map((c, i) => outs[i].err
+      ? { type: 'tool_result', tool_use_id: c.id, content: outs[i].err, is_error: true }
+      : { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(outs[i].out) }) }],
+    async structured(system, makePrompt, schema, maxTokens) {
+      const m = aiRulesMaterial('claude');
+      const body = { model: aiModelId(), max_tokens: maxTokens,
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system,
+        messages: [{ role: 'user', content: [
+          ...m.whole.map(p => ({ type: 'document', title: p.name, source: { type: 'base64', media_type: 'application/pdf', data: aiB64(p) } })),
+          { type: 'text', text: makePrompt(m) }] }] };
+      const headers = aiClaudeHeaders(body);
+      const data = await aiFetchJSON(AI_API_URL, { method: 'POST', headers, body: JSON.stringify(body) }, 'claude');
+      if (data.stop_reason === 'refusal') throw new Error('The model declined this request.');
+      if (data.stop_reason === 'max_tokens') throw new Error('The rule set was too long and got cut off. Try "Text only" for big PDFs, or trim the rules.');
+      return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    }
+  },
+
+  gemini: {
+    user: text => ({ role: 'user', parts: [{ text }] }),
+    async turn(history) {
+      const m = aiRulesMaterial('gemini');
+      const pdfs = m.whole.map(p => ({ inlineData: { mimeType: 'application/pdf', data: aiB64(p) } }));
+      const contents = pdfs.length ? history.map((x, i) => i === 0 ? { role: 'user', parts: [...pdfs, { text: aiFirstText(x.parts.map(y => y.text || '').join('')) }] } : x) : history;
+      const body = {
+        systemInstruction: { parts: [{ text: AI_SYSTEM + '\n\n' + aiRulesBlock(m) }] },
+        contents,
+        tools: [{ functionDeclarations: AI_TOOLS.map(t => ({ name: t.name, description: t.description, parametersJsonSchema: t.input_schema })) }],
+        generationConfig: { maxOutputTokens: 16000 }
+      };
+      return aiGeminiTurn(await aiGemini(body, aiModelId()));
+    },
+    // The model's turn goes back exactly as received (it carries thought signatures); results follow in one user turn
+    results: (calls, outs) => [{ role: 'user', parts: calls.map((c, i) => ({ functionResponse: {
+      name: c.name, ...(c.gid ? { id: c.gid } : {}), response: outs[i].err ? { error: outs[i].err } : { result: outs[i].out } } })) }],
+    async structured(system, makePrompt, schema, maxTokens) {
+      const m = aiRulesMaterial('gemini');
+      const body = {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [...m.whole.map(p => ({ inlineData: { mimeType: 'application/pdf', data: aiB64(p) } })), { text: makePrompt(m) }] }],
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: maxTokens }
+      };
+      const t = aiGeminiTurn(await aiGemini(body, aiModelId()));
+      if (t.stop === 'refusal') throw new Error('The model declined this request' + (t.reason ? ' (' + t.reason + ')' : '') + '.');
+      if (t.stop === 'max') throw new Error('The rule set was too long and got cut off. Try "Text only" for big PDFs, or trim the rules.');
+      return aiJSONText(t.text);
+    }
+  },
+
+  ollama: {
+    user: text => ({ role: 'user', content: text }),
+    async turn(history) {
+      const system = AI_SYSTEM + '\n\n' + aiRulesBlock(aiRulesMaterial('ollama'));
+      const body = {
+        model: aiModelId(), stream: false,
+        messages: [{ role: 'system', content: system }, ...history],
+        tools: AI_TOOLS.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })),
+        options: { num_ctx: aiOllamaCtx(system.length + JSON.stringify(history).length, 8192) }
+      };
+      const data = await aiOllama(body);
+      const mm = data.message || {};
+      const calls = (mm.tool_calls || []).filter(c => c && c.function).map((c, i) => {
+        let input = c.function.arguments || {};
+        if (typeof input === 'string') { try { input = JSON.parse(input); } catch (e) { input = {}; } }
+        return { id: 'call_' + i, name: c.function.name, input };
+      });
+      const msg = { role: 'assistant', content: mm.content || '' };
+      if (calls.length) msg.tool_calls = mm.tool_calls;
+      return { msg, text: (mm.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(), calls,
+        stop: calls.length ? 'tool' : data.done_reason === 'length' ? 'max' : 'end', reason: data.done_reason };
+    },
+    results: (calls, outs) => calls.map((c, i) => ({ role: 'tool', tool_name: c.name, content: outs[i].err ? 'Error: ' + outs[i].err : JSON.stringify(outs[i].out) })),
+    async structured(system, makePrompt, schema) {
+      const prompt = makePrompt(aiRulesMaterial('ollama'));
+      const data = await aiOllama({ model: aiModelId(), stream: false, format: schema,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+        options: { num_ctx: aiOllamaCtx(system.length + prompt.length, 16384) } });
+      if (data.done_reason === 'length') throw new Error('The rule set was too long and got cut off. Trim the rules, or try a model with a bigger context.');
+      return aiJSONText(((data.message || {}).content || '').replace(/<think>[\s\S]*?<\/think>/g, ''));
+    }
   }
-  return data;
+};
+
+// Lists the models installed in Ollama, so the GM can pick one
+async function aiOllamaModels() {
+  const st = document.getElementById('ai-ostatus');
+  st.textContent = 'Looking for Ollama…';
+  try {
+    const data = await aiFetchJSON(aiOllamaUrl() + '/api/tags', { method: 'GET' }, 'ollama');
+    const names = (data.models || []).map(x => x.name || x.model).filter(Boolean);
+    document.getElementById('ai-omodels').innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join('');
+    const inp = document.getElementById('ai-omodel');
+    if (!inp.value.trim() && names.length) { inp.value = names[0]; aiSaveSettings(); }
+    st.textContent = names.length ? `✦ Connected. ${names.length} model${names.length > 1 ? 's' : ''} installed: ${names.join(', ')}` : 'Connected, but no models are installed yet. Run "ollama pull qwen3" (or another model) first.';
+  } catch (e) { st.textContent = '⚠ ' + e.message; }
+}
+function aiProviderChanged() {
+  const p = aiProvider();
+  ['claude', 'gemini', 'ollama'].forEach(x => { const el = document.getElementById('ai-set-' + x); if (el) el.style.display = x === p ? '' : 'none'; });
+  aiSaveSettings();
+  aiRenderPdfs();
+  // A chat can't move between providers, so switching starts a new one (aiSend also checks, in case a reply was running)
+  if (!aiBusy && aiHistory.length) { aiHistory = []; aiRenderWelcome(); }
 }
 
+let aiHistoryProvider = '';
+function aiShow(typing, cls, html, isText) {
+  const el = Object.assign(document.createElement('div'), { className: 'ai-msg ' + cls });
+  if (isText) el.textContent = html; else el.innerHTML = html;
+  typing.insertAdjacentElement('beforebegin', el);
+}
 async function aiSend() {
   if (aiBusy) return;
   const inp = document.getElementById('ai-input');
   const text = inp.value.trim(); if (!text) return;
-  if (!aiGetKey()) { toast('⚠ Add your Claude API key in Settings first', true); document.getElementById('ai-key').focus(); return; }
+  const why = aiNotReady();
+  if (why) { toast('⚠ ' + why, true); return; }
+  const prov = aiProvider(), P = AI[prov];
+  // A conversation can't move between providers, so a switch starts a fresh one
+  if (aiHistory.length && aiHistoryProvider !== prov) aiHistory = [];
   if (!aiHistory.length) document.getElementById('ai-log').innerHTML = '';
+  aiHistoryProvider = prov;
   inp.value = '';
   aiAddLog('user', esc(text));
   const historyBefore = aiHistory.length;
-  aiHistory.push({ role: 'user', content: text });
+  aiHistory.push(P.user(text));
   aiBusy = true; document.getElementById('ai-send').disabled = true;
   const typing = aiAddLog('assistant ai-typing', 'Thinking');
   try {
     for (let step = 0; step < AI_MAX_STEPS; step++) {
-      const data = await aiCall();
-      const content = Array.isArray(data.content) ? data.content : [];
-      // Keep the whole reply (thinking blocks included) so the conversation can continue
-      aiHistory.push({ role: 'assistant', content });
-      const said = content.filter(b => b.type === 'text' && b.text).map(b => b.text).join('\n\n');
-      if (said) typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg assistant', innerHTML: mdParse(said) }));
-      if (data.stop_reason === 'refusal') { typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg error', textContent: 'The model declined this request. Try rephrasing it.' })); break; }
-      if (data.stop_reason === 'max_tokens') { typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg error', textContent: 'The reply hit its length limit and was cut off. Ask it to continue.' })); break; }
-      const calls = content.filter(b => b.type === 'tool_use');
-      if (data.stop_reason !== 'tool_use' || !calls.length) break;
-      const results = calls.map(b => {
+      const t = await P.turn(aiHistory);
+      if (t.stop === 'refusal') {
+        aiHistory.length = historyBefore;
+        aiShow(typing, 'error', 'The model declined this request' + (t.reason && t.reason !== 'refusal' ? ' (' + t.reason + ')' : '') + '. Try rephrasing it.', true);
+        break;
+      }
+      if (t.msg) aiHistory.push(t.msg);
+      if (t.text) aiShow(typing, 'assistant', mdParse(t.text));
+      if (t.stop === 'max') { aiShow(typing, 'error', 'The reply hit its length limit and was cut off. Ask it to continue.', true); break; }
+      if (t.stop === 'other') { aiShow(typing, 'error', 'The model stopped early (' + t.reason + '). Try again.', true); if (!t.msg) aiHistory.length = historyBefore; break; }
+      if (t.stop !== 'tool' || !t.calls.length) { if (!t.msg && !t.text) aiShow(typing, 'error', 'The model sent an empty reply. Try again.', true); break; }
+      const outs = t.calls.map(c => {
         let out, err = null;
-        try { out = aiRunTool(b.name, b.input); } catch (e) { err = e.message || String(e); }
-        typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg tool', innerHTML: aiToolLabel(b.name, b.input, out, err) }));
-        return err ? { type: 'tool_result', tool_use_id: b.id, content: err, is_error: true }
-                   : { type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out) };
+        try { out = aiRunTool(c.name, c.input); } catch (e) { err = e.message || String(e); }
+        aiShow(typing, 'tool', aiToolLabel(c.name, c.input, out, err));
+        return { out, err };
       });
-      // All results for one turn go back together in a single user message
-      aiHistory.push({ role: 'user', content: results });
+      aiHistory.push(...P.results(t.calls, outs));
       document.getElementById('ai-log').scrollTop = 1e9;
-      if (step === AI_MAX_STEPS - 1) typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg error', textContent: 'Stopped after ' + AI_MAX_STEPS + ' lookups. Ask it to continue if needed.' }));
+      if (step === AI_MAX_STEPS - 1) aiShow(typing, 'error', 'Stopped after ' + AI_MAX_STEPS + ' lookups. Ask it to continue if needed.', true);
     }
   } catch (e) {
     // Drop the unanswered turn so the next message starts from a valid conversation
     aiHistory.length = historyBefore;
-    typing.insertAdjacentElement('beforebegin', Object.assign(document.createElement('div'), { className: 'ai-msg error', textContent: '⚠ ' + (e.message || e) }));
+    aiShow(typing, 'error', '⚠ ' + (e.message || e), true);
   } finally {
     typing.remove();
     aiBusy = false; document.getElementById('ai-send').disabled = false;
