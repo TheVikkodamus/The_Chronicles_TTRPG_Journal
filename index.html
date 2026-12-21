@@ -1225,7 +1225,7 @@ body.light-mode .cat-init{color:#6a4808;}
     <div class="gm-title" id="gm-title">GM Screen</div>
     <input type="search" id="gm-search" placeholder="Find a rule…" oninput="renderGmScreen()"/>
     <button class="btn btn-ghost" id="gm-edit-btn" onclick="toggleGmEdit()">✎ Edit screen</button>
-    <button class="btn btn-ghost" onclick="const id=gmScreenId;closeGmScreen();hbEdit(id,null)">🏠 Add house rule</button>
+    <button class="btn btn-ghost" onclick="const id=gmScreenId;closeGmScreen();hbEdit(id,null)">＋ Add house rule</button>
     <button class="btn btn-ghost" onclick="gmFullscreen()">⛶ Full screen</button>
     <button class="btn btn-ghost" onclick="gmPrint()">🖨 Print</button>
     <button class="btn btn-primary" onclick="closeGmScreen()">✕ Close</button>
@@ -3355,14 +3355,14 @@ function hbRuleNames(v, panel) {
   return p ? p.entries.filter(e => !e.homebrew && e.name).map(e => e.name) : [];
 }
 function hbCardHTML(v) {
-  const list = (v.homebrew || []).map(h => `<div class="hb-item"><div class="hb-item-head"><span class="hb-item-name">🏠 ${esc(h.name)}</span>
+  const list = (v.homebrew || []).map(h => `<div class="hb-item"><div class="hb-item-head"><span class="hb-item-name">＋ ${esc(h.name)}</span>
       <button class="btn btn-ghost" onclick="hbEdit(${v.id},${h.id})">Edit</button><button class="btn btn-danger" onclick="hbDelete(${v.id},${h.id})">✕</button></div>
       <div class="hb-meta">${h.panel ? 'GM Screen: ' + esc(h.panel) : 'GM Screen: House Rules'}${h.replaces ? ' · replaces “' + esc(h.replaces) + '”' : ''}</div>
       <div class="rs-quickref">${mdParse(h.text || '')}</div></div>`).join('');
   const ed = hbEditing && hbEditing.rs === v.id ? (v.homebrew || []).find(h => h.id === hbEditing.id) : null;
   const panels = hbPanelTitles(v), selPanel = ed ? ed.panel : '';
   return `<div class="card" id="hb-card"><div class="section-title">House Rules</div>
-    <div class="ai-note" style="margin-top:0">Your homebrew for ${esc(v.name)}. House rules show on the GM Screen (marked 🏠), can replace a book rule, and the Assistant follows them over the book when it rules on something.</div>
+    <div class="ai-note" style="margin-top:0">Your homebrew for ${esc(v.name)}. House rules show on the GM Screen (marked ＋), can replace a book rule, and the Assistant follows them over the book when it rules on something.</div>
     ${list || '<div class="ai-note">No house rules yet.</div>'}
     <div class="hb-form">
       <div><label for="hb-name">${ed ? 'Edit house rule' : 'New house rule'}</label><input type="text" id="hb-name" placeholder="e.g. Critical fumbles" value="${esc(ed ? ed.name : '')}"/></div>
@@ -3528,7 +3528,7 @@ function renderGmScreen() {
     const entries = p.entries.map(e => {
       const cite = rsCiteText(e);
       const pdf = e.pdf_page > 0 && e.source ? pdfs.get(String(e.source).toLowerCase()) : null;
-      if (e.homebrew) return `<div class="gm-entry gm-hb${!q || matches(p, e) ? '' : ' gm-hidden'}">${gmEditing ? `<div class="gm-tools"><button onclick="closeGmScreen();hbEdit(${gmScreenId},${e.homebrew})" title="Edit this house rule on the Rules tab">✎</button></div>` : ''}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div><span class="gm-cite gm-hb-tag">🏠 House rule</span></div>`;
+      if (e.homebrew) return `<div class="gm-entry gm-hb${!q || matches(p, e) ? '' : ' gm-hidden'}">${gmEditing ? `<div class="gm-tools"><button onclick="closeGmScreen();hbEdit(${gmScreenId},${e.homebrew})" title="Edit this house rule on the Rules tab">✎</button></div>` : ''}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div><span class="gm-cite gm-hb-tag">＋ House rule</span></div>`;
       let citeHTML = cite ? (pdf ? `<button class="gm-cite" onclick="gmOpenPdf(${pdf.id},${e.pdf_page})" title="Open ${esc(pdf.name)} at PDF page ${e.pdf_page}">📖 ${esc(cite)}</button>` : `<span class="gm-cite">📖 ${esc(cite)}</span>`) : '';
       let tools = '';
       if (gmEditing && e.ref) citeHTML = `<div class="gm-cite-edit"><input placeholder="Source" value="${esc(e.source || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'source',this.value)"/><input placeholder="Page" value="${esc(e.page || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'page',this.value)"/><input type="number" min="0" placeholder="PDF pg" title="PDF page, to open the file there" value="${e.pdf_page || ''}" onchange="gmSetCite(${gmAttr(e.ref)},'pdf_page',this.value)"/></div>`;
