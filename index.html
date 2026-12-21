@@ -496,6 +496,19 @@ button.gm-cite{cursor:pointer;} button.gm-cite:hover{color:var(--gold-light);bor
 .gm-cite-edit{display:grid;grid-template-columns:1fr 70px 70px;gap:.3rem;margin-top:.3rem;}
 .gm-cite-edit input{font-size:.75rem;padding:.2rem .35rem;}
 .gm-hidden{display:none;}
+.gm-hb{border-left:3px solid #6a8a3a;padding-left:.5rem !important;background:rgba(80,110,40,.08);}
+.gm-hb-tag{color:#9cbf6a;border-color:#4a6a2a;}
+.gm-replaced{opacity:.5;}
+.gm-replaced .gm-entry-text{text-decoration:line-through;text-decoration-color:rgba(200,168,75,.5);}
+.gm-replaced-note{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-dim);}
+.hb-item{border:1px solid #3a2910;border-left:3px solid #6a8a3a;border-radius:2px;padding:.55rem .7rem;margin-top:.5rem;background:var(--panel-light);}
+.hb-item-head{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;}
+.hb-item-name{font-family:'Cinzel',serif;font-size:.78rem;color:var(--gold-light);flex:1;}
+.hb-item .btn{font-size:.5rem;padding:.25rem .6rem;}
+.hb-meta{font-size:.78rem;color:var(--gold-dim);font-style:italic;}
+.hb-form{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.8rem;}
+.hb-form .full{grid-column:1/-1;}
+@media(max-width:640px){.hb-form{grid-template-columns:1fr;}}
 .gm-panel-head{display:flex;gap:.3rem;align-items:center;margin:0 0 .5rem;cursor:grab;}
 .gm-panel-head button,.gm-tools button{background:transparent;border:1px solid #3a2910;color:var(--gold-dim);font-size:.7rem;padding:.1rem .35rem;cursor:pointer;border-radius:2px;}
 .gm-panel-head button:hover,.gm-tools button:hover{color:var(--gold-light);border-color:var(--gold-dim);}
@@ -1212,6 +1225,7 @@ body.light-mode .cat-init{color:#6a4808;}
     <div class="gm-title" id="gm-title">GM Screen</div>
     <input type="search" id="gm-search" placeholder="Find a rule…" oninput="renderGmScreen()"/>
     <button class="btn btn-ghost" id="gm-edit-btn" onclick="toggleGmEdit()">✎ Edit screen</button>
+    <button class="btn btn-ghost" onclick="const id=gmScreenId;closeGmScreen();hbEdit(id,null)">🏠 Add house rule</button>
     <button class="btn btn-ghost" onclick="gmFullscreen()">⛶ Full screen</button>
     <button class="btn btn-ghost" onclick="gmPrint()">🖨 Print</button>
     <button class="btn btn-primary" onclick="closeGmScreen()">✕ Close</button>
@@ -3312,6 +3326,7 @@ function renderRulesTab() {
     ${(v.monster_stats || []).length ? `<div class="cat-sub">Monster stats</div><table class="rs-table"><tbody>${v.monster_stats.map(a => row(a.name, esc(a.description || ''))).join('')}</tbody></table>` : ''}
     </div>
     <div style="margin:-.4rem 0 1rem"><button class="btn btn-primary" onclick="openGmScreen(${v.id})">🛡 Open GM Screen</button></div>
+    ${hbCardHTML(v)}
     ${v.quick_reference ? `<div class="card"><div class="section-title">Quick Reference</div><div class="rs-quickref">${mdParse(v.quick_reference)}</div></div>` : ''}`;
 }
 function viewRuleSet(id) { const v = document.getElementById('rs-view'); v.dataset.viewing = String(id); v.dataset.editing = ''; renderRulesTab(); v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -3332,6 +3347,76 @@ function deleteRuleSet(id) {
   if (String(rulesMode) === String(id)) { rulesMode = 'classic'; try { localStorage.setItem('Chronicles_rules', 'classic'); } catch (e) {} }
   scheduleSave(); applyRulesMode(); toast('Rule set deleted');
 }
+// ── House rules (homebrew) for a rule set ──
+let hbEditing = null;   // { rs, id } while the form edits an existing house rule
+function hbPanelTitles(v) { return [...new Set(gmPanels(v).filter(p => !p.house).map(p => p.title))]; }
+function hbRuleNames(v, panel) {
+  const p = gmPanels(v).find(x => x.title === panel);
+  return p ? p.entries.filter(e => !e.homebrew && e.name).map(e => e.name) : [];
+}
+function hbCardHTML(v) {
+  const list = (v.homebrew || []).map(h => `<div class="hb-item"><div class="hb-item-head"><span class="hb-item-name">🏠 ${esc(h.name)}</span>
+      <button class="btn btn-ghost" onclick="hbEdit(${v.id},${h.id})">Edit</button><button class="btn btn-danger" onclick="hbDelete(${v.id},${h.id})">✕</button></div>
+      <div class="hb-meta">${h.panel ? 'GM Screen: ' + esc(h.panel) : 'GM Screen: House Rules'}${h.replaces ? ' · replaces “' + esc(h.replaces) + '”' : ''}</div>
+      <div class="rs-quickref">${mdParse(h.text || '')}</div></div>`).join('');
+  const ed = hbEditing && hbEditing.rs === v.id ? (v.homebrew || []).find(h => h.id === hbEditing.id) : null;
+  const panels = hbPanelTitles(v), selPanel = ed ? ed.panel : '';
+  return `<div class="card" id="hb-card"><div class="section-title">House Rules</div>
+    <div class="ai-note" style="margin-top:0">Your homebrew for ${esc(v.name)}. House rules show on the GM Screen (marked 🏠), can replace a book rule, and the Assistant follows them over the book when it rules on something.</div>
+    ${list || '<div class="ai-note">No house rules yet.</div>'}
+    <div class="hb-form">
+      <div><label for="hb-name">${ed ? 'Edit house rule' : 'New house rule'}</label><input type="text" id="hb-name" placeholder="e.g. Critical fumbles" value="${esc(ed ? ed.name : '')}"/></div>
+      <div><label for="hb-panel">Show on the GM Screen under</label><select id="hb-panel" onchange="hbPanelChanged(${v.id})"><option value="">House Rules (its own panel)</option>${panels.map(t => `<option value="${esc(t)}"${t === selPanel ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      <div class="full"><label for="hb-text">Rule</label><textarea id="hb-text" style="min-height:90px" placeholder="Write the rule as you run it. Markdown works.">${esc(ed ? ed.text : '')}</textarea></div>
+      <div><label for="hb-replaces">Replaces a book rule</label><select id="hb-replaces">${hbReplaceOptions(v, selPanel, ed ? ed.replaces : '')}</select></div>
+      <div style="display:flex;gap:.5rem;align-items:end"><button class="btn btn-primary" onclick="hbSave(${v.id})">✦ ${ed ? 'Save changes' : 'Add house rule'}</button>${ed ? '<button class="btn btn-ghost" onclick="hbCancel()">Cancel</button>' : ''}</div>
+    </div></div>`;
+}
+function hbReplaceOptions(v, panel, current) {
+  const names = panel ? hbRuleNames(v, panel) : [];
+  return `<option value="">Nothing, it adds to the rules</option>` + names.map(n => `<option value="${esc(n)}"${n === current ? ' selected' : ''}>${esc(n)}</option>`).join('') +
+    (current && !names.includes(current) ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : '');
+}
+function hbPanelChanged(rsId) {
+  const v = ruleSets.find(x => x.id === rsId); if (!v) return;
+  document.getElementById('hb-replaces').innerHTML = hbReplaceOptions(v, document.getElementById('hb-panel').value, '');
+}
+function hbSave(rsId) {
+  const v = ruleSets.find(x => x.id === rsId); if (!v) return;
+  const name = document.getElementById('hb-name').value.trim(), text = document.getElementById('hb-text').value.trim();
+  if (!name || !text) { toast('⚠ Give the house rule a name and the rule text', true); return; }
+  const rec = { name, text, panel: document.getElementById('hb-panel').value, replaces: document.getElementById('hb-replaces').value, updatedAt: Date.now() };
+  v.homebrew = v.homebrew || [];
+  const i = hbEditing && hbEditing.rs === rsId ? v.homebrew.findIndex(h => h.id === hbEditing.id) : -1;
+  if (i >= 0) v.homebrew[i] = { ...v.homebrew[i], ...rec }; else v.homebrew.push({ id: newId(), ...rec });
+  hbEditing = null; v.updatedAt = Date.now();
+  scheduleSave(); renderRulesTab(); toast(i >= 0 ? '✦ House rule saved' : `✦ House rule added to ${v.name}`);
+}
+function hbEdit(rsId, id) {
+  const tabBtn = document.querySelector('.nav-btn[data-tab=rules]'); if (tabBtn) tabBtn.click();
+  hbEditing = id ? { rs: rsId, id } : null;
+  const view = document.getElementById('rs-view'); view.dataset.viewing = String(rsId); view.dataset.editing = '';
+  renderRulesTab();
+  const card = document.getElementById('hb-card');
+  if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const n = document.getElementById('hb-name'); if (n) n.focus(); }, 300); }
+}
+function hbCancel() { hbEditing = null; renderRulesTab(); }
+function hbDelete(rsId, id) {
+  const v = ruleSets.find(x => x.id === rsId); if (!v) return;
+  const h = (v.homebrew || []).find(x => x.id === id); if (!h) return;
+  if (!confirm(`Delete the house rule “${h.name}”?`)) return;
+  v.homebrew = v.homebrew.filter(x => x.id !== id);
+  if (hbEditing && hbEditing.id === id) hbEditing = null;
+  v.updatedAt = Date.now(); scheduleSave(); renderRulesTab();
+}
+// House rules of the rule set in use, for the Assistant
+function hbForAI() {
+  const r = typeof RS === 'function' ? RS() : null;
+  if (!r || !(r.homebrew || []).length) return '';
+  return `<house_rules game="${r.name.replace(/"/g, "'")}">\nThese are the GM's house rules. Where they differ from the book, they win. When a ruling uses one, say it is a house rule.\n\n` +
+    r.homebrew.map(h => `## ${h.name}${h.replaces ? ` (replaces the book rule "${h.replaces}")` : ''}\n${h.text}`).join('\n\n') + '\n</house_rules>';
+}
+
 // ── GM screen ──
 let gmScreenId = null, gmEditing = false;
 function rsCiteText(e) { return [e.source, e.page ? (/^pdf/i.test(e.page) ? e.page : 'p. ' + e.page) : ''].filter(Boolean).join(' · '); }
@@ -3383,6 +3468,16 @@ function gmPanels(v) {
   const placed = new Set(v.gm_layout ? (v.screen || []).flatMap(sec => sec.entries.filter(e => e.cond).map(e => e.cond)) : []);
   const rest = (v.conditions || []).map((c, ci) => ({ c, ci })).filter(x => !placed.has(x.c.name));
   if (rest.length) panels.push({ title: 'Conditions', si: null, entries: rest.map(({ c, ci }) => ({ name: c.name, text: c.effect, source: c.source, page: c.page, pdf_page: c.pdf_page, ref: ['conditions', ci] })) });
+  // House rules go in the panel the GM picked (next to the rule they replace), or in a House Rules panel
+  (v.homebrew || []).forEach(h => {
+    const key = s => String(s || '').trim().toLowerCase();
+    let p = h.panel ? panels.find(x => key(x.title) === key(h.panel)) : null;
+    if (!p) { p = panels.find(x => x.house); if (!p) { p = { title: 'House Rules', si: null, house: true, entries: [] }; panels.push(p); } }
+    const hb = { name: h.name, text: h.text, homebrew: h.id };
+    const at = h.replaces ? p.entries.findIndex(e => key(e.name) === key(h.replaces)) : -1;
+    if (at >= 0) { p.entries[at] = { ...p.entries[at], replacedBy: h.name }; p.entries.splice(at, 0, hb); }
+    else p.entries.push(hb);
+  });
   // empty panels only show while editing, so rules can be dropped into them
   return panels.filter(p => (gmEditing && v.gm_layout && p.si != null) || p.entries.some(e => (e.name || e.text || '').trim()));
 }
@@ -3433,6 +3528,7 @@ function renderGmScreen() {
     const entries = p.entries.map(e => {
       const cite = rsCiteText(e);
       const pdf = e.pdf_page > 0 && e.source ? pdfs.get(String(e.source).toLowerCase()) : null;
+      if (e.homebrew) return `<div class="gm-entry gm-hb${!q || matches(p, e) ? '' : ' gm-hidden'}">${gmEditing ? `<div class="gm-tools"><button onclick="closeGmScreen();hbEdit(${gmScreenId},${e.homebrew})" title="Edit this house rule on the Rules tab">✎</button></div>` : ''}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div><span class="gm-cite gm-hb-tag">🏠 House rule</span></div>`;
       let citeHTML = cite ? (pdf ? `<button class="gm-cite" onclick="gmOpenPdf(${pdf.id},${e.pdf_page})" title="Open ${esc(pdf.name)} at PDF page ${e.pdf_page}">📖 ${esc(cite)}</button>` : `<span class="gm-cite">📖 ${esc(cite)}</span>`) : '';
       let tools = '';
       if (gmEditing && e.ref) citeHTML = `<div class="gm-cite-edit"><input placeholder="Source" value="${esc(e.source || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'source',this.value)"/><input placeholder="Page" value="${esc(e.page || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'page',this.value)"/><input type="number" min="0" placeholder="PDF pg" title="PDF page, to open the file there" value="${e.pdf_page || ''}" onchange="gmSetCite(${gmAttr(e.ref)},'pdf_page',this.value)"/></div>`;
@@ -3440,7 +3536,7 @@ function renderGmScreen() {
           <button onclick="gmMoveEntry(${e.pos[0]},${e.pos[1]},-1)" title="Move up">↑</button><button onclick="gmMoveEntry(${e.pos[0]},${e.pos[1]},1)" title="Move down">↓</button>
           <select title="Move to another panel" onchange="gmEntryTo(${e.pos[0]},${e.pos[1]},this.value)"><option value="">Move to…</option>${titles.filter(t => t.si !== p.si).map(t => `<option value="${t.si}">${esc(t.title)}</option>`).join('')}</select></div>`;
       const drag = movable && e.pos ? ` draggable="true" data-entry="${e.pos[0]},${e.pos[1]}"` : '';
-      return `<div class="gm-entry${!q || matches(p, e) ? '' : ' gm-hidden'}"${drag}>${tools}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div>${citeHTML}</div>`;
+      return `<div class="gm-entry${e.replacedBy ? ' gm-replaced' : ''}${!q || matches(p, e) ? '' : ' gm-hidden'}"${drag}>${tools}${e.replacedBy ? `<div class="gm-replaced-note">Book rule, replaced by the house rule above</div>` : ''}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div>${citeHTML}</div>`;
     }).join('');
     const any = !q || p.entries.some(e => matches(p, e));
     const head = movable
@@ -3553,7 +3649,9 @@ function normalizeRuleSet(o) {
     screen: arr(o.screen, sec => ({ title: str(sec.title) || 'Rules', entries: arr(sec.entries, e => e.cond ? { cond: str(e.cond) } : ({ name: str(e.name), text: str(e.text), ...rsCite(e) })).filter(e => e.cond || e.name || e.text) })).filter(sec => o.gm_layout || sec.entries.length),
     gm_layout: !!o.gm_layout,
     monster_stats: arr(o.monster_stats, a => ({ name: str(a.name), abbr: str(a.abbr), description: str(a.description) })).filter(a => a.name),
-    quick_reference: str(o.quick_reference)
+    quick_reference: str(o.quick_reference),
+    // The GM's house rules for this game: { id, name, text, panel (GM screen panel title, '' = House Rules), replaces (official rule name or '') }
+    homebrew: arr(o.homebrew, h => ({ id: Number(h.id) || newId(), name: str(h.name) || 'House rule', text: str(h.text), panel: str(h.panel), replaces: str(h.replaces), updatedAt: Number(h.updatedAt) || Date.now() }))
   };
 }
 
@@ -3579,11 +3677,14 @@ async function generateRuleSet() {
     const text = await AI[prov].structured(system, makePrompt, RULESET_SCHEMA, 32000);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error('The reply wasn\'t a valid rule set. Try again.'); }
     const rs = normalizeRuleSet(obj);
+    // Generating a game again keeps the GM's house rules from the earlier version
+    const prev = [...ruleSets].reverse().find(x => x.name.trim().toLowerCase() === rs.name.trim().toLowerCase() && (x.homebrew || []).length);
+    if (prev) rs.homebrew = prev.homebrew.map(h => ({ ...h, id: newId() }));
     ruleSets.push(rs);
     scheduleSave();
     setRules(String(rs.id));
     viewRuleSet(rs.id);
-    status.textContent = `✦ “${rs.name}” is ready and in use. Review it below, and use Edit to fix anything.`;
+    status.textContent = `✦ “${rs.name}” is ready and in use.${prev ? ` Your ${prev.homebrew.length} house rule${prev.homebrew.length > 1 ? 's were' : ' was'} copied over.` : ''} Review it below, and use Edit to fix anything.`;
   } catch (e) {
     status.textContent = '⚠ ' + (e.message || e);
   } finally {
@@ -3803,6 +3904,7 @@ function obsBuildVault(opts) {
     const path = place('Rules', r.name);
     let body = obsYaml({ type: 'ruleset', system: r.name, hp: r.hp_name, core_roll: r.check.dice, initiative: `${r.initiative.dice} ${r.initiative.order.replace('_', ' ')}`, tags: ['chronicles/rules'], updated: obsDate(r.updatedAt) });
     body += (r.summary ? r.summary + '\n\n' : '') + (r.quick_reference || '') + '\n';
+    if ((r.homebrew || []).length) body += '\n# House Rules\n\n' + r.homebrew.map(h => `## ${h.name}\n\n${h.replaces ? `*Replaces the book rule “${h.replaces}”.*\n\n` : ''}${h.text}`).join('\n\n') + '\n';
     if ((r.screen || []).length) body += '\n# GM Screen\n\n' + r.screen.map(sec => `## ${sec.title}\n\n` + sec.entries.map(e => e.cond ? (r.conditions || []).find(c => c.name === e.cond) : e).filter(Boolean).map(e => ({ name: e.name, text: e.text != null ? e.text : e.effect, source: e.source, page: e.page })).map(e => `- **${e.name}**: ${String(e.text).replace(/\n+/g, ' ')}${rsCiteText(e) ? ` *(${rsCiteText(e)})*` : ''}`).join('\n')).join('\n\n') + '\n';
     if ((r.conditions || []).length) body += '\n## Conditions\n\n| Condition | Effect | Source |\n|---|---|---|\n' + r.conditions.map(x => `| ${x.name.replace(/\|/g, '/')} | ${x.effect.replace(/\|/g, '/')} | ${rsCiteText(x).replace(/\|/g, '/')} |`).join('\n') + '\n';
     add(path, body);
@@ -4185,6 +4287,10 @@ function aiRulesMaterial(p) {
   return { allRules: [rules, textBooks].filter(Boolean).join('\n\n'), whole, skipped };
 }
 function aiRulesBlock(m) {
+  const hb = hbForAI();
+  return aiBookBlock(m) + (hb ? '\n\n' + hb : '');
+}
+function aiBookBlock(m) {
   return m.allRules ? '<rules>\n' + m.allRules + '\n</rules>' : (m.whole.length ? '<rules>(See the attached rules PDFs.)</rules>' : '<rules>(The GM has not provided any rules text yet.)</rules>');
 }
 function aiB64(p) { return aiB64Cache.get(p.id) || aiB64Cache.set(p.id, aiToBase64(p.data)).get(p.id); }
