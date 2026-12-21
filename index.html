@@ -496,11 +496,28 @@ button.gm-cite{cursor:pointer;} button.gm-cite:hover{color:var(--gold-light);bor
 .gm-cite-edit{display:grid;grid-template-columns:1fr 70px 70px;gap:.3rem;margin-top:.3rem;}
 .gm-cite-edit input{font-size:.75rem;padding:.2rem .35rem;}
 .gm-hidden{display:none;}
+.gm-panel-head{display:flex;gap:.3rem;align-items:center;margin:0 0 .5rem;cursor:grab;}
+.gm-panel-head button,.gm-tools button{background:transparent;border:1px solid #3a2910;color:var(--gold-dim);font-size:.7rem;padding:.1rem .35rem;cursor:pointer;border-radius:2px;}
+.gm-panel-head button:hover,.gm-tools button:hover{color:var(--gold-light);border-color:var(--gold-dim);}
+.gm-title-input{flex:1;min-width:0;font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .35rem;}
+.gm-handle{color:var(--gold-dim);cursor:grab;font-size:.9rem;user-select:none;}
+.gm-tools{display:flex;gap:.25rem;align-items:center;float:right;margin-left:.4rem;}
+.gm-tools select{font-size:.65rem;padding:.1rem .2rem;max-width:110px;}
+.gm-editing [data-entry]{cursor:grab;}
+.gm-editing .gm-entry{border:1px dashed transparent;padding:.4rem .3rem;}
+.gm-editing .gm-entry:hover{border-color:#4a3412;}
+.gm-dragging{opacity:.4;}
+.gm-over{outline:2px dashed var(--gold);outline-offset:2px;}
+.gm-empty{font-style:italic;color:var(--gold-dim);font-size:.85rem;padding:.6rem;text-align:center;border:1px dashed #3a2910;}
+.gm-add{text-align:center;border-style:dashed;border-top-width:1px;}
+.gm-cite-edit input,.gm-title-input,.gm-tools select{background:var(--input-bg);border:1px solid #3a2910;border-bottom-color:var(--gold-dim);color:var(--text-primary);outline:none;border-radius:2px;font-family:'Crimson Pro',serif;}
+.gm-title-input{font-family:'Cinzel',serif;color:var(--gold-light);}
 body.light-mode .gm-screen{background:#efe4c8;} body.light-mode .gm-bar{background:rgba(245,235,210,.97);}
 @media print{
   body.gm-open > *:not(#gm-screen){display:none !important;}
   body.gm-open .gm-screen{position:static;display:block;background:#fff;overflow:visible;}
-  .gm-bar .btn,.gm-bar input{display:none;}
+  .gm-bar .btn,.gm-bar input,.gm-tools,.gm-panel-head button,.gm-handle,.gm-add,.gm-empty,.gm-note{display:none;}
+  .gm-title-input{border:none;background:none;color:#000;font-weight:700;}
   .gm-bar{background:#fff;border-bottom:2px solid #000;}
   .gm-title{color:#000;}
   .gm-panels{overflow:visible;column-width:auto;column-count:3;column-gap:6mm;padding:0;}
@@ -1194,7 +1211,7 @@ body.light-mode .cat-init{color:#6a4808;}
   <div class="gm-bar">
     <div class="gm-title" id="gm-title">GM Screen</div>
     <input type="search" id="gm-search" placeholder="Find a rule…" oninput="renderGmScreen()"/>
-    <button class="btn btn-ghost" id="gm-edit-btn" onclick="toggleGmEdit()">✎ Edit sources</button>
+    <button class="btn btn-ghost" id="gm-edit-btn" onclick="toggleGmEdit()">✎ Edit screen</button>
     <button class="btn btn-ghost" onclick="gmFullscreen()">⛶ Full screen</button>
     <button class="btn btn-ghost" onclick="gmPrint()">🖨 Print</button>
     <button class="btn btn-primary" onclick="closeGmScreen()">✕ Close</button>
@@ -3319,28 +3336,55 @@ function deleteRuleSet(id) {
 let gmScreenId = null, gmEditing = false;
 function rsCiteText(e) { return [e.source, e.page ? (/^pdf/i.test(e.page) ? e.page : 'p. ' + e.page) : ''].filter(Boolean).join(' · '); }
 // Panels for the screen: the ones the Assistant wrote, or ones built from older rule sets that don't have them
+// Panels built from an older rule set that has no screen of its own
+function gmDerivedSections(v) {
+  const out = [], chk = v.check || {}, ini = v.initiative || {}, def = v.defense || {};
+  out.push({ title: 'Core Rules', entries: [
+    { name: 'Core roll', text: `**${chk.dice}** · ${{ roll_over_target: 'roll + modifier vs a target', roll_under_ability: 'roll at or under the ability', other: 'see the rules' }[chk.compare] || ''}. ${chk.description || ''}${chk.crit_rule ? ' *' + chk.crit_rule + '*' : ''}` },
+    { name: 'Initiative', text: `**${ini.dice}**, ${ini.order === 'lowest_first' ? 'lowest' : 'highest'} first. ${ini.description || ''}` },
+    def.kind !== 'none' ? { name: def.name, text: `${def.kind === 'damage_reduction' ? 'Subtracted from damage.' : 'Target number to hit.'} ${def.description || ''}` } : null
+  ].filter(Boolean) });
+  if ((v.abilities || []).length) out.push({ title: 'Abilities', entries: v.abilities.map(a => ({ name: `${a.abbr} · ${a.name}`, text: a.description || '' })) });
+  if ((v.resources || []).length) out.push({ title: 'Resources', entries: v.resources.map(a => ({ name: a.name, text: a.description || '' })) });
+  // split the quick reference into panels at its headings
+  let cur = null;
+  String(v.quick_reference || '').split('\n').forEach(line => {
+    const h = line.match(/^#{1,3}\s+(.*)$/);
+    if (h) { cur = { title: h[1].trim(), entries: [{ name: '', text: '' }] }; out.push(cur); return; }
+    if (!cur) { if (!line.trim()) return; cur = { title: 'Quick Reference', entries: [{ name: '', text: '' }] }; out.push(cur); }
+    cur.entries[0].text += line + '\n';
+  });
+  out.forEach(sec => sec.entries.forEach(e => { e.text = e.text.trim(); e.source = ''; e.page = ''; e.pdf_page = 0; }));
+  return out.filter(sec => sec.entries.some(e => (e.name || e.text).trim()));
+}
+// The first time the GM rearranges a screen, its panels are saved into the rule set as the layout.
+// Conditions stay linked by name ({ cond }), so the condition list remains the one place they're kept.
+function gmEnsureLayout(v) {
+  if (v.gm_layout) return;
+  const secs = (v.screen && v.screen.length) ? v.screen : gmDerivedSections(v);
+  const taken = new Set(secs.flatMap(sec => sec.entries.filter(e => e.cond).map(e => e.cond)));
+  const conds = (v.conditions || []).filter(c => !taken.has(c.name)).map(c => ({ cond: c.name }));
+  v.screen = secs.map(sec => ({ title: sec.title, entries: sec.entries.map(e => ({ ...e })) }));
+  if (conds.length) v.screen.push({ title: 'Conditions', entries: conds });
+  v.gm_layout = true;
+}
 function gmPanels(v) {
-  const panels = (v.screen || []).map((sec, si) => ({ title: sec.title, entries: sec.entries.map((e, ei) => ({ ...e, ref: ['screen', si, ei] })) }));
-  if (!panels.length) {
-    const chk = v.check || {}, ini = v.initiative || {}, def = v.defense || {};
-    panels.push({ title: 'Core Rules', entries: [
-      { name: 'Core roll', text: `**${chk.dice}** · ${{ roll_over_target: 'roll + modifier vs a target', roll_under_ability: 'roll at or under the ability', other: 'see the rules' }[chk.compare] || ''}. ${chk.description || ''}${chk.crit_rule ? ' *' + chk.crit_rule + '*' : ''}` },
-      { name: 'Initiative', text: `**${ini.dice}**, ${ini.order === 'lowest_first' ? 'lowest' : 'highest'} first. ${ini.description || ''}` },
-      def.kind !== 'none' ? { name: def.name, text: `${def.kind === 'damage_reduction' ? 'Subtracted from damage.' : 'Target number to hit.'} ${def.description || ''}` } : null
-    ].filter(Boolean) });
-    if ((v.abilities || []).length) panels.push({ title: 'Abilities', entries: v.abilities.map(a => ({ name: `${a.abbr} · ${a.name}`, text: a.description || '' })) });
-    if ((v.resources || []).length) panels.push({ title: 'Resources', entries: v.resources.map(a => ({ name: a.name, text: a.description || '' })) });
-    // split the quick reference into panels at its headings
-    let cur = null;
-    String(v.quick_reference || '').split('\n').forEach(line => {
-      const h = line.match(/^#{1,3}\s+(.*)$/);
-      if (h) { cur = { title: h[1].trim(), entries: [{ name: '', text: '' }] }; panels.push(cur); return; }
-      if (!cur) { if (!line.trim()) return; cur = { title: 'Quick Reference', entries: [{ name: '', text: '' }] }; panels.push(cur); }
-      cur.entries[0].text += line + '\n';
-    });
-  }
-  if ((v.conditions || []).length) panels.push({ title: 'Conditions', entries: v.conditions.map((c, ci) => ({ name: c.name, text: c.effect, source: c.source, page: c.page, pdf_page: c.pdf_page, ref: ['conditions', ci] })) });
-  return panels.filter(p => p.entries.some(e => (e.name || e.text || '').trim()));
+  const condIdx = name => (v.conditions || []).findIndex(c => c.name === name);
+  const resolve = (e, si, ei) => {
+    if (!e.cond) return { ...e, ref: ['screen', si, ei], pos: [si, ei] };
+    const ci = condIdx(e.cond); if (ci < 0) return null;
+    const c = v.conditions[ci];
+    return { name: c.name, text: c.effect, source: c.source, page: c.page, pdf_page: c.pdf_page, ref: ['conditions', ci], pos: [si, ei] };
+  };
+  const panels = ((v.screen && v.screen.length) || v.gm_layout ? v.screen : gmDerivedSections(v))
+    .map((sec, si) => ({ title: sec.title, si: v.gm_layout || (v.screen && v.screen.length) ? si : null, entries: sec.entries.map((e, ei) => resolve(e, si, ei)).filter(Boolean) }));
+  if (!(v.screen && v.screen.length) && !v.gm_layout) panels.forEach(p => p.entries.forEach(e => { delete e.ref; delete e.pos; }));
+  // conditions not placed anywhere on the screen go in a Conditions panel at the end
+  const placed = new Set(v.gm_layout ? (v.screen || []).flatMap(sec => sec.entries.filter(e => e.cond).map(e => e.cond)) : []);
+  const rest = (v.conditions || []).map((c, ci) => ({ c, ci })).filter(x => !placed.has(x.c.name));
+  if (rest.length) panels.push({ title: 'Conditions', si: null, entries: rest.map(({ c, ci }) => ({ name: c.name, text: c.effect, source: c.source, page: c.page, pdf_page: c.pdf_page, ref: ['conditions', ci] })) });
+  // empty panels only show while editing, so rules can be dropped into them
+  return panels.filter(p => (gmEditing && v.gm_layout && p.si != null) || p.entries.some(e => (e.name || e.text || '').trim()));
 }
 function openGmScreen(id) {
   const v = ruleSets.find(x => String(x.id) === String(id)); if (!v) return;
@@ -3361,31 +3405,50 @@ function gmFullscreen() {
   else if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('⚠ Full screen isn\'t available here', true));
 }
 function gmPrint() { window.print(); }
-function toggleGmEdit() { gmEditing = !gmEditing; renderGmScreen(); }
+function toggleGmEdit() {
+  const v = ruleSets.find(x => x.id === gmScreenId); if (!v) return;
+  gmEditing = !gmEditing;
+  if (gmEditing) gmEnsureLayout(v);
+  renderGmScreen();
+}
+function gmAttr(x) { return esc(JSON.stringify(x)); }
 function renderGmScreen() {
   const v = ruleSets.find(x => x.id === gmScreenId); if (!v) { closeGmScreen(); return; }
   document.getElementById('gm-title').textContent = v.name + ' · GM Screen';
-  document.getElementById('gm-edit-btn').textContent = gmEditing ? '✓ Done editing' : '✎ Edit sources';
+  document.getElementById('gm-edit-btn').textContent = gmEditing ? '✓ Done editing' : '✎ Edit screen';
+  document.getElementById('gm-screen').classList.toggle('gm-editing', gmEditing);
   const panels = gmPanels(v);
   const sourced = panels.some(p => p.entries.some(e => e.source || e.page));
-  document.getElementById('gm-note').textContent = !v.screen || !v.screen.length
-    ? 'This rule set was made before the GM screen existed, so it has no page references. Generate it again on the Rules tab to get sourced panels.'
-    : (sourced ? 'Page numbers come from the Assistant. Check one against the book before relying on it, and use Edit sources to fix any.' : 'No page references were found. Rules from pasted text have no pages.');
-  const q = document.getElementById('gm-search').value.toLowerCase().trim();
+  const generated = (v.screen || []).some(sec => sec.entries.some(e => 'pdf_page' in e && !e.cond)) || (v.conditions || []).some(c => c.source || c.page);
+  document.getElementById('gm-note').textContent = gmEditing
+    ? 'Drag panels by their title bar and rules by their ⠿ handle, or use the arrows. Rename panels, fix sources, then press Done editing. Changes save automatically.'
+    : !generated ? 'This rule set has no page references. Generate it again on the Rules tab to get sourced panels.'
+    : (sourced ? 'Page numbers come from the Assistant. Check one against the book before relying on it, and use Edit screen to fix any.' : 'No page references were found. Rules from pasted text have no pages.');
+  const q = gmEditing ? '' : document.getElementById('gm-search').value.toLowerCase().trim();
   const pdfs = new Map(aiPdfs.filter(x => x.data).map(x => [x.name.toLowerCase(), x]));
+  const titles = panels.filter(p => p.si != null).map(p => ({ si: p.si, title: p.title || 'Untitled' }));
+  const matches = (p, e) => (p.title + ' ' + e.name + ' ' + e.text + ' ' + (e.source || '')).toLowerCase().includes(q);
   document.getElementById('gm-panels').innerHTML = panels.map((p, pi) => {
+    const movable = gmEditing && p.si != null;
     const entries = p.entries.map(e => {
-      const hit = !q || (p.title + ' ' + e.name + ' ' + e.text + ' ' + (e.source || '')).toLowerCase().includes(q);
       const cite = rsCiteText(e);
       const pdf = e.pdf_page > 0 && e.source ? pdfs.get(String(e.source).toLowerCase()) : null;
-      const citeHTML = gmEditing && e.ref
-        ? `<div class="gm-cite-edit"><input placeholder="Source" value="${esc(e.source || '')}" onchange="gmSetCite(${JSON.stringify(e.ref).replace(/"/g, '&quot;')},'source',this.value)"/><input placeholder="Page" value="${esc(e.page || '')}" onchange="gmSetCite(${JSON.stringify(e.ref).replace(/"/g, '&quot;')},'page',this.value)"/><input type="number" min="0" placeholder="PDF pg" title="PDF page, to open the file there" value="${e.pdf_page || ''}" onchange="gmSetCite(${JSON.stringify(e.ref).replace(/"/g, '&quot;')},'pdf_page',this.value)"/></div>`
-        : cite ? (pdf ? `<button class="gm-cite" onclick="gmOpenPdf(${pdf.id},${e.pdf_page})" title="Open ${esc(pdf.name)} at PDF page ${e.pdf_page}">📖 ${esc(cite)}</button>` : `<span class="gm-cite">📖 ${esc(cite)}</span>`) : '';
-      return `<div class="gm-entry${hit ? '' : ' gm-hidden'}">${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div>${citeHTML}</div>`;
+      let citeHTML = cite ? (pdf ? `<button class="gm-cite" onclick="gmOpenPdf(${pdf.id},${e.pdf_page})" title="Open ${esc(pdf.name)} at PDF page ${e.pdf_page}">📖 ${esc(cite)}</button>` : `<span class="gm-cite">📖 ${esc(cite)}</span>`) : '';
+      let tools = '';
+      if (gmEditing && e.ref) citeHTML = `<div class="gm-cite-edit"><input placeholder="Source" value="${esc(e.source || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'source',this.value)"/><input placeholder="Page" value="${esc(e.page || '')}" onchange="gmSetCite(${gmAttr(e.ref)},'page',this.value)"/><input type="number" min="0" placeholder="PDF pg" title="PDF page, to open the file there" value="${e.pdf_page || ''}" onchange="gmSetCite(${gmAttr(e.ref)},'pdf_page',this.value)"/></div>`;
+      if (movable && e.pos) tools = `<div class="gm-tools"><span class="gm-handle" title="Drag to move">⠿</span>
+          <button onclick="gmMoveEntry(${e.pos[0]},${e.pos[1]},-1)" title="Move up">↑</button><button onclick="gmMoveEntry(${e.pos[0]},${e.pos[1]},1)" title="Move down">↓</button>
+          <select title="Move to another panel" onchange="gmEntryTo(${e.pos[0]},${e.pos[1]},this.value)"><option value="">Move to…</option>${titles.filter(t => t.si !== p.si).map(t => `<option value="${t.si}">${esc(t.title)}</option>`).join('')}</select></div>`;
+      const drag = movable && e.pos ? ` draggable="true" data-entry="${e.pos[0]},${e.pos[1]}"` : '';
+      return `<div class="gm-entry${!q || matches(p, e) ? '' : ' gm-hidden'}"${drag}>${tools}${e.name ? `<span class="gm-entry-name">${esc(e.name)}</span>` : ''}<div class="gm-entry-text">${mdParse(e.text || '')}</div>${citeHTML}</div>`;
     }).join('');
-    const any = !q || p.entries.some(e => (p.title + ' ' + e.name + ' ' + e.text + ' ' + (e.source || '')).toLowerCase().includes(q));
-    return `<div class="gm-panel${any ? '' : ' gm-hidden'}"><h3>${esc(p.title)}</h3>${entries}</div>`;
-  }).join('') || '<div class="ai-note">Nothing on this screen yet.</div>';
+    const any = !q || p.entries.some(e => matches(p, e));
+    const head = movable
+      ? `<div class="gm-panel-head" draggable="true" data-panel="${p.si}"><span class="gm-handle" title="Drag to move">⠿</span><input class="gm-title-input" value="${esc(p.title)}" onchange="gmRenamePanel(${p.si},this.value)" title="Panel title"/>
+          <button onclick="gmMovePanel(${p.si},-1)" title="Move earlier">◀</button><button onclick="gmMovePanel(${p.si},1)" title="Move later">▶</button>${p.entries.length ? '' : `<button onclick="gmDeletePanel(${p.si})" title="Remove this empty panel">✕</button>`}</div>`
+      : `<h3>${esc(p.title)}</h3>`;
+    return `<div class="gm-panel${any ? '' : ' gm-hidden'}"${movable ? ` data-drop="${p.si}"` : ''}>${head}${entries}${movable && !p.entries.length ? '<div class="gm-empty">Drop rules here</div>' : ''}</div>`;
+  }).join('') + (gmEditing ? `<div class="gm-panel gm-add"><button class="btn btn-ghost" onclick="gmAddPanel()">＋ New panel</button></div>` : '') || '<div class="ai-note">Nothing on this screen yet.</div>';
 }
 function gmSetCite(ref, key, value) {
   const v = ruleSets.find(x => x.id === gmScreenId); if (!v) return;
@@ -3394,6 +3457,73 @@ function gmSetCite(ref, key, value) {
   e[key] = key === 'pdf_page' ? Math.max(0, parseInt(value) || 0) : String(value).trim();
   v.updatedAt = Date.now(); scheduleSave();
 }
+// ── rearranging (edit mode) ──
+function gmLayoutChanged() { const v = ruleSets.find(x => x.id === gmScreenId); if (v) v.updatedAt = Date.now(); scheduleSave(); renderGmScreen(); }
+function gmV() { const v = ruleSets.find(x => x.id === gmScreenId); if (v) gmEnsureLayout(v); return v; }
+function gmMovePanel(si, dir) {
+  const v = gmV(); if (!v) return; const to = si + dir;
+  if (to < 0 || to >= v.screen.length) return;
+  const [sec] = v.screen.splice(si, 1); v.screen.splice(to, 0, sec); gmLayoutChanged();
+}
+function gmPlacePanel(from, before) {
+  const v = gmV(); if (!v || from === before) return;
+  const [sec] = v.screen.splice(from, 1);
+  v.screen.splice(before > from ? before - 1 : before, 0, sec); gmLayoutChanged();
+}
+function gmMoveEntry(si, ei, dir) {
+  const v = gmV(); if (!v) return; const list = v.screen[si].entries, to = ei + dir;
+  if (to < 0 || to >= list.length) return;
+  const [e] = list.splice(ei, 1); list.splice(to, 0, e); gmLayoutChanged();
+}
+function gmEntryTo(si, ei, toSi) {
+  if (toSi === '' || toSi == null) return;
+  gmPlaceEntry(si, ei, parseInt(toSi), null);
+}
+// Moves a rule to panel toSi, before rule `before` (or to the end when before is null)
+function gmPlaceEntry(si, ei, toSi, before) {
+  const v = gmV(); if (!v || !v.screen[si] || !v.screen[toSi]) return;
+  const [e] = v.screen[si].entries.splice(ei, 1); if (!e) return;
+  const list = v.screen[toSi].entries;
+  let at = before == null ? list.length : before;
+  if (si === toSi && before != null && before > ei) at--;
+  list.splice(Math.max(0, Math.min(list.length, at)), 0, e); gmLayoutChanged();
+}
+function gmRenamePanel(si, title) { const v = gmV(); if (!v || !v.screen[si]) return; v.screen[si].title = String(title).trim() || 'Untitled'; v.updatedAt = Date.now(); scheduleSave(); }
+function gmAddPanel() { const v = gmV(); if (!v) return; v.screen.push({ title: 'New panel', entries: [] }); gmLayoutChanged(); }
+function gmDeletePanel(si) { const v = gmV(); if (!v || !v.screen[si] || v.screen[si].entries.length) return; v.screen.splice(si, 1); gmLayoutChanged(); }
+// Drag and drop (mouse); the arrow buttons and "Move to…" do the same on touch screens
+(function gmDnD() {
+  let drag = null;
+  const root = () => document.getElementById('gm-panels');
+  document.addEventListener('dragstart', ev => {
+    if (!gmEditing || !root() || !root().contains(ev.target)) return;
+    const el = ev.target.closest('[data-entry],[data-panel]'); if (!el) return;
+    if (el.matches('input,select,textarea') || (ev.target.closest && ev.target.closest('input,select,textarea,button'))) { ev.preventDefault(); return; }
+    drag = el.dataset.entry ? { kind: 'entry', pos: el.dataset.entry.split(',').map(Number) } : { kind: 'panel', si: Number(el.dataset.panel) };
+    ev.dataTransfer.effectAllowed = 'move';
+    try { ev.dataTransfer.setData('text/plain', 'gm'); } catch (e) {}
+    (drag.kind === 'panel' ? el.closest('.gm-panel') : el).classList.add('gm-dragging');
+  });
+  document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.gm-dragging,.gm-over').forEach(n => n.classList.remove('gm-dragging', 'gm-over')); });
+  document.addEventListener('dragover', ev => {
+    if (!drag) return;
+    const panel = ev.target.closest && ev.target.closest('[data-drop]'); if (!panel) return;
+    ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.gm-over').forEach(n => n.classList.remove('gm-over'));
+    const entry = drag.kind === 'entry' && ev.target.closest('[data-entry]');
+    (entry || panel).classList.add('gm-over');
+  });
+  document.addEventListener('drop', ev => {
+    if (!drag) return;
+    const panel = ev.target.closest && ev.target.closest('[data-drop]'); if (!panel) return;
+    ev.preventDefault();
+    const toSi = Number(panel.dataset.drop), d = drag; drag = null;
+    if (d.kind === 'panel') { gmPlacePanel(d.si, toSi); return; }
+    const entry = ev.target.closest('[data-entry]');
+    if (entry) { const [esi, eei] = entry.dataset.entry.split(',').map(Number); if (esi === d.pos[0] && eei === d.pos[1]) return; gmPlaceEntry(d.pos[0], d.pos[1], esi, eei); }
+    else gmPlaceEntry(d.pos[0], d.pos[1], toSi, null);
+  });
+})();
 // Opens an attached rulebook PDF at a page (browsers' PDF viewers read #page=N)
 function gmOpenPdf(id, page) {
   const p = aiPdfs.find(x => x.id === id); if (!p || !p.data) return;
@@ -3420,7 +3550,8 @@ function normalizeRuleSet(o) {
       ability_abbr: str((o.initiative || {}).ability_abbr), modifier: MOD_MODES.includes((o.initiative || {}).modifier) ? o.initiative.modifier : 'none', description: str((o.initiative || {}).description) },
     defense: { name: str((o.defense || {}).name) || 'Defense', abbr: str((o.defense || {}).abbr) || 'DEF', kind: ['to_hit_target', 'damage_reduction', 'none'].includes((o.defense || {}).kind) ? o.defense.kind : 'to_hit_target', description: str((o.defense || {}).description) },
     conditions: arr(o.conditions, a => ({ name: str(a.name), effect: str(a.effect), ...rsCite(a) })).filter(a => a.name),
-    screen: arr(o.screen, sec => ({ title: str(sec.title) || 'Rules', entries: arr(sec.entries, e => ({ name: str(e.name), text: str(e.text), ...rsCite(e) })).filter(e => e.name || e.text) })).filter(sec => sec.entries.length),
+    screen: arr(o.screen, sec => ({ title: str(sec.title) || 'Rules', entries: arr(sec.entries, e => e.cond ? { cond: str(e.cond) } : ({ name: str(e.name), text: str(e.text), ...rsCite(e) })).filter(e => e.cond || e.name || e.text) })).filter(sec => o.gm_layout || sec.entries.length),
+    gm_layout: !!o.gm_layout,
     monster_stats: arr(o.monster_stats, a => ({ name: str(a.name), abbr: str(a.abbr), description: str(a.description) })).filter(a => a.name),
     quick_reference: str(o.quick_reference)
   };
@@ -3672,7 +3803,7 @@ function obsBuildVault(opts) {
     const path = place('Rules', r.name);
     let body = obsYaml({ type: 'ruleset', system: r.name, hp: r.hp_name, core_roll: r.check.dice, initiative: `${r.initiative.dice} ${r.initiative.order.replace('_', ' ')}`, tags: ['chronicles/rules'], updated: obsDate(r.updatedAt) });
     body += (r.summary ? r.summary + '\n\n' : '') + (r.quick_reference || '') + '\n';
-    if ((r.screen || []).length) body += '\n# GM Screen\n\n' + r.screen.map(sec => `## ${sec.title}\n\n` + sec.entries.map(e => `- **${e.name}**: ${String(e.text).replace(/\n+/g, ' ')}${rsCiteText(e) ? ` *(${rsCiteText(e)})*` : ''}`).join('\n')).join('\n\n') + '\n';
+    if ((r.screen || []).length) body += '\n# GM Screen\n\n' + r.screen.map(sec => `## ${sec.title}\n\n` + sec.entries.map(e => e.cond ? (r.conditions || []).find(c => c.name === e.cond) : e).filter(Boolean).map(e => ({ name: e.name, text: e.text != null ? e.text : e.effect, source: e.source, page: e.page })).map(e => `- **${e.name}**: ${String(e.text).replace(/\n+/g, ' ')}${rsCiteText(e) ? ` *(${rsCiteText(e)})*` : ''}`).join('\n')).join('\n\n') + '\n';
     if ((r.conditions || []).length) body += '\n## Conditions\n\n| Condition | Effect | Source |\n|---|---|---|\n' + r.conditions.map(x => `| ${x.name.replace(/\|/g, '/')} | ${x.effect.replace(/\|/g, '/')} | ${rsCiteText(x).replace(/\|/g, '/')} |`).join('\n') + '\n';
     add(path, body);
     return `- ${link(path, r.name)}`;
