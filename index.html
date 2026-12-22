@@ -509,6 +509,13 @@ button.gm-cite{cursor:pointer;} button.gm-cite:hover{color:var(--gold-light);bor
 .gm-replaced{opacity:.5;}
 .gm-replaced .gm-entry-text{text-decoration:line-through;text-decoration-color:rgba(var(--gold-rgb),.5);}
 .gm-replaced-note{font-family:'Cinzel',serif;font-size:.5rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-dim);}
+.sheet-file{font-size:.95rem;color:var(--text-soft);}
+.sheet-opt{display:flex;align-items:center;gap:.45rem;margin-top:.7rem;text-transform:none;letter-spacing:0;font-family:'Crimson Pro',serif;font-size:.9rem;color:var(--text-soft);cursor:pointer;}
+.sheet-opt input{width:auto;}
+.sheet-matches{margin-top:.8rem;}
+.sheet-matches summary{cursor:pointer;font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);}
+.sheet-table select{font-size:.85rem;padding:.25rem .4rem;}
+.sheet-fname{font-family:monospace;font-size:.82rem;}
 .hb-item{border:1px solid var(--line);border-left:3px solid #6a8a3a;border-radius:2px;padding:.55rem .7rem;margin-top:.5rem;background:var(--panel-light);}
 .hb-item-head{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;}
 .hb-item-name{font-family:'Cinzel',serif;font-size:.78rem;color:var(--gold-light);flex:1;}
@@ -1220,7 +1227,7 @@ body:not(.light-mode) .init-lastact{color:#b9aee6;}
     <div class="backup-card">
       <span class="backup-icon">📄</span>
       <div class="backup-title">Export to PDF</div>
-      <div class="backup-desc">Generate a formatted PDF with characters and journal entries. Choose which characters to include, or export all.</div>
+      <div class="backup-desc">A printable character sheet for each character, with HP, resources, conditions and session notes you can fill in, plus your journal if you want it.</div>
       <div class="backup-actions">
         <div id="pdf-char-select" style="display:none;margin-bottom:.9rem;">
           <div style="font-family:'Cinzel',serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:.5rem;">Select Characters</div>
@@ -1230,6 +1237,8 @@ body:not(.light-mode) .init-lastact{color:#b9aee6;}
             <button class="btn btn-ghost" onclick="toggleAllPdfChars(false)" style="font-size:.55rem;padding:.3rem .7rem;">✕ None</button>
           </div>
         </div>
+        <label style="display:flex;align-items:center;gap:.45rem;margin-bottom:.7rem;cursor:pointer;text-transform:none;letter-spacing:0;font-family:'Crimson Pro',serif;font-size:.9rem;color:var(--text-soft);"><input type="checkbox" id="pdf-include-journal" checked style="width:auto;"/> Include journal entries</label>
+        <label style="display:flex;align-items:center;gap:.45rem;margin-bottom:.7rem;cursor:pointer;text-transform:none;letter-spacing:0;font-family:'Crimson Pro',serif;font-size:.9rem;color:var(--text-soft);"><input type="checkbox" id="pdf-use-sheet" checked style="width:auto;"/> Use the game's own character sheet when its rule set has one</label>
         <button class="btn btn-pdf" onclick="exportPDF()">📄 Download PDF</button>
         <div class="progress-bar-wrap" id="pdf-progress">
           <div class="progress-bar"><div class="progress-fill" id="pdf-bar"></div></div>
@@ -2151,414 +2160,502 @@ function restoreJSON(e) {
 // ════════════════════════════════════════════════════
 // PDF EXPORT
 // ════════════════════════════════════════════════════
+// ── PDF palette and fonts (print friendly parchment) ──
+const PDFC = {
+  page: [252,249,242], ink: [34,24,12], soft: [74,58,38], muted: [128,100,62], gold: [168,128,52],
+  goldLine: [196,164,96], band: [36,24,10], bandText: [238,214,140], fill: [245,238,222], fill2: [238,229,208],
+  rule: [210,190,150], quote: [240,233,216]
+};
 function pdfStripInline(text) {
-  return text.replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/~~(.*?)~~/g,'$1').replace(/`(.*?)`/g,'$1');
+  return String(text || '').replace(/\*\*(.*?)\*\*/g,'$1').replace(/__(.*?)__/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/~~(.*?)~~/g,'$1').replace(/`(.*?)`/g,'$1');
 }
-
-function pdfRenderInline(doc, text, x, y, maxW, checkPage, baseSize) {
-  baseSize = baseSize || 10;
-  const tokens = [], re = /(\*\*([\s\S]+?)\*\*|\*([\s\S]+?)\*|`([\s\S]+?)`)/g;
+// Turn the few HTML tags people paste into notes into markdown, and drop the rest
+function pdfCleanMD(md) {
+  return String(md || '').replace(/\r/g, '')
+    .replace(/<\s*(b|strong)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, '**$2**')
+    .replace(/<\s*(i|em)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, '*$2*')
+    .replace(/<\s*br\s*\/?\s*>/gi, '\u0001')          // hard line break marker
+    .replace(/<\s*\/?\s*(p|div|span|u|small|font)[^>]*>/gi, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+}
+// Split inline markdown into styled runs
+function pdfRuns(text, base) {
+  base = base || 'normal';
+  const out = [], re = /(\*\*\*([^*]+?)\*\*\*|\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|\*([^*\s][^*]*?)\*|`([^`]+?)`)/g;
   let last = 0, m;
+  const mix = (a, b) => (a === 'normal' ? b : b === 'normal' ? a : 'bolditalic');
   while ((m = re.exec(text)) !== null) {
-    if (m.index > last) tokens.push({ t:'n', s:text.slice(last, m.index) });
-    if (m[0].startsWith('**')) tokens.push({ t:'b', s:m[2] });
-    else if (m[0].startsWith('*')) tokens.push({ t:'i', s:m[3] });
-    else tokens.push({ t:'c', s:m[4] });
+    if (m.index > last) out.push({ s: text.slice(last, m.index), f: base });
+    if (m[2] != null) out.push({ s: m[2], f: 'bolditalic' });
+    else if (m[3] != null || m[4] != null) out.push({ s: m[3] != null ? m[3] : m[4], f: mix(base, 'bold') });
+    else if (m[5] != null) out.push({ s: m[5], f: mix(base, 'italic') });
+    else out.push({ s: m[6], f: 'code' });
     last = m.index + m[0].length;
   }
-  if (last < text.length) tokens.push({ t:'n', s:text.slice(last) });
-  const lineH = baseSize * 0.58; let cx = x;
-  for (const tok of tokens) {
-    if (tok.t === 'b') { doc.setFont('times','bold'); doc.setFontSize(baseSize); doc.setTextColor(20,12,5); }
-    else if (tok.t === 'i') { doc.setFont('times','italic'); doc.setFontSize(baseSize); doc.setTextColor(40,28,15); }
-    else if (tok.t === 'c') { doc.setFont('courier','normal'); doc.setFontSize(baseSize-1); doc.setTextColor(50,40,25); }
-    else { doc.setFont('times','normal'); doc.setFontSize(baseSize); doc.setTextColor(30,20,10); }
-    const words = tok.s.split(' ');
-    for (let wi = 0; wi < words.length; wi++) {
-      const word = words[wi] + (wi < words.length - 1 ? ' ' : '');
-      if (!word) continue;
-      const ww = doc.getTextWidth(word);
-      if (cx + ww > x + maxW && cx > x) { y += lineH; y = checkPage(y, lineH+2); cx = x; }
-      doc.text(word, cx, y); cx += ww;
+  if (last < text.length) out.push({ s: text.slice(last), f: base });
+  return out;
+}
+function pdfSetRunFont(doc, f, size) {
+  if (f === 'code') { doc.setFont('courier', 'normal'); doc.setFontSize(size - 1); }
+  else { doc.setFont('times', f); doc.setFontSize(size); }
+}
+// Word-wrap styled runs to a width. Returns lines of [{s,f,w}]
+function pdfWrapRuns(doc, runs, width, size) {
+  const lines = [[]]; let lineW = 0;
+  const pieces = [];
+  runs.forEach(r => String(r.s).split(/(\u0001|\n)/).forEach(part => {
+    if (part === '\u0001' || part === '\n') pieces.push({ br: true });
+    else part.split(/(\s+)/).forEach(w => { if (w) pieces.push({ s: w.replace(/\s+/g, ' '), f: r.f }); });
+  }));
+  for (const p of pieces) {
+    if (p.br) { lines.push([]); lineW = 0; continue; }
+    pdfSetRunFont(doc, p.f, size);
+    let w = doc.getTextWidth(p.s);
+    const cur = lines[lines.length - 1];
+    if (p.s === ' ') { if (cur.length) { cur.push({ s: ' ', f: p.f, w }); lineW += w; } continue; }
+    if (lineW + w > width && cur.length) {
+      while (cur.length && cur[cur.length - 1].s === ' ') lineW -= cur.pop().w;
+      lines.push([]); lineW = 0;
     }
+    // a single word wider than the line: break it by characters
+    if (w > width) {
+      let chunk = '';
+      for (const ch of p.s) {
+        if (doc.getTextWidth(chunk + ch) > width && chunk) { lines[lines.length - 1].push({ s: chunk, f: p.f, w: doc.getTextWidth(chunk) }); lines.push([]); chunk = ''; }
+        chunk += ch;
+      }
+      p.s = chunk; w = doc.getTextWidth(chunk); lineW = 0;
+    }
+    lines[lines.length - 1].push({ s: p.s, f: p.f, w }); lineW += w;
   }
-  return y + lineH;
+  lines.forEach(l => { while (l.length && l[l.length - 1].s === ' ') l.pop(); });
+  while (lines.length > 1 && !lines[lines.length - 1].length) lines.pop();
+  return lines;
+}
+function pdfDrawRunLine(doc, line, x, y, size, color, align, width) {
+  let lw = line.reduce((a, r) => a + r.w, 0), cx = x;
+  if (align === 'center') cx = x + (width - lw) / 2; else if (align === 'right') cx = x + width - lw;
+  for (const r of line) {
+    pdfSetRunFont(doc, r.f, size);
+    doc.setTextColor(...(r.f === 'code' ? PDFC.soft : color));
+    doc.text(r.s, cx, y); cx += r.w;
+  }
+}
+// Render a paragraph of rich text with page breaks. P = {doc, y, bottom, ensure(h)}
+function pdfRichBlock(P, text, x, width, opt) {
+  opt = opt || {};
+  const size = opt.size || 10.5, lh = size * 0.43 + (opt.lead || 1.6), doc = P.doc;
+  const lines = pdfWrapRuns(doc, pdfRuns(text, opt.font || 'normal'), width, size);
+  lines.forEach((ln, i) => {
+    P.ensure(lh);
+    if (opt.marker && i === 0) { opt.marker(P.y); }
+    if (opt.bar) opt.bar(P.y - size * 0.36, lh);
+    pdfDrawRunLine(doc, ln, x, P.y, size, opt.color || PDFC.ink, opt.align, width);
+    P.y += lh;
+  });
+}
+// Table with measured columns, wrapped cells and repeated header on page breaks
+function pdfTable(P, rows, aligns, x, width) {
+  const doc = P.doc, size = 9, pad = 1.8, lh = 4.1;
+  const cols = Math.max(...rows.map(r => r.length));
+  rows = rows.map(r => { const c = r.slice(); while (c.length < cols) c.push(''); return c.map(pdfStripInline); });
+  const nat = Array(cols).fill(0), min = Array(cols).fill(0);
+  rows.forEach((r, ri) => r.forEach((c, ci) => {
+    doc.setFont('times', ri === 0 ? 'bold' : 'normal'); doc.setFontSize(ri === 0 ? 8 : size);
+    const t = ri === 0 ? c.toUpperCase() : c;
+    nat[ci] = Math.max(nat[ci], doc.getTextWidth(t) + pad * 2);
+    t.split(/\s+/).forEach(wd => { min[ci] = Math.max(min[ci], Math.min(doc.getTextWidth(wd) + pad * 2, width / 3)); });
+  }));
+  let w;
+  const sumMin = min.reduce((a, b) => a + b, 0), sumNat = nat.reduce((a, b) => a + b, 0);
+  if (sumNat <= width) { const k = width / sumNat; w = nat.map(n => n * k); }
+  else if (sumMin >= width) { const k = width / sumMin; w = min.map(n => n * k); }
+  else { const extra = width - sumMin, want = nat.map((n, i) => n - min[i]), tw = want.reduce((a, b) => a + b, 0) || 1; w = min.map((m, i) => m + extra * want[i] / tw); }
+  const cellLines = (r, ri) => r.map((c, ci) => {
+    doc.setFont('times', ri === 0 ? 'bold' : 'normal'); doc.setFontSize(ri === 0 ? 8 : size);
+    return doc.splitTextToSize(ri === 0 ? c.toUpperCase() : c, w[ci] - pad * 2);
+  });
+  const drawRow = (r, ri, zebra) => {
+    const cl = cellLines(r, ri), h = Math.max(...cl.map(l => l.length)) * lh + pad * 1.6;
+    if (ri !== 0 && P.y + h > P.bottom) { P.newPage(); drawRow(rows[0], 0); }
+    if (ri === 0) { doc.setFillColor(...PDFC.band); doc.rect(x, P.y, width, h, 'F'); }
+    else if (zebra) { doc.setFillColor(...PDFC.fill); doc.rect(x, P.y, width, h, 'F'); }
+    let cx = x;
+    cl.forEach((lines, ci) => {
+      doc.setFont('times', ri === 0 ? 'bold' : 'normal'); doc.setFontSize(ri === 0 ? 8 : size);
+      doc.setTextColor(...(ri === 0 ? PDFC.bandText : PDFC.ink));
+      const al = aligns[ci] || 'left';
+      lines.forEach((t, li) => {
+        const ty = P.y + pad + 3 + li * lh;
+        if (al === 'center') doc.text(t, cx + w[ci] / 2, ty, { align: 'center' });
+        else if (al === 'right') doc.text(t, cx + w[ci] - pad, ty, { align: 'right' });
+        else doc.text(t, cx + pad, ty);
+      });
+      cx += w[ci];
+    });
+    doc.setDrawColor(...PDFC.rule); doc.setLineWidth(0.15); doc.line(x, P.y + h, x + width, P.y + h);
+    P.y += h;
+  };
+  if (P.y + Math.min(rows.length, 4) * 6.5 + 2 > P.bottom) P.newPage();
+  rows.forEach((r, ri) => drawRow(r, ri, ri % 2 === 0));
+  doc.setDrawColor(...PDFC.gold); doc.setLineWidth(0.3); doc.line(x, P.y, x + width, P.y);
+  P.y += 3.5;
+}
+// Markdown to PDF with page breaks
+function pdfMarkdown(P, md, x, width) {
+  const doc = P.doc, lines = pdfCleanMD(md).split('\n');
+  const isTable = l => /^\s*\|/.test(l), listRe = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  const isBlockStart = l => !l.trim() || /^\s*#{1,6}\s/.test(l) || isTable(l) || /^\s*>/.test(l) || listRe.test(l) || /^\s*([-*_]\s*){3,}$/.test(l);
+  let i = 0;
+  while (i < lines.length) {
+    const raw = lines[i], t = raw.trim();
+    if (!t || t === '\u0001') { P.y += 2; i++; continue; }
+    if (isTable(raw)) {
+      const tl = []; while (i < lines.length && isTable(lines[i])) tl.push(lines[i++]);
+      const split = l => { let s = l.trim(); if (s.startsWith('|')) s = s.slice(1); if (s.endsWith('|')) s = s.slice(0, -1); return s.split('|').map(c => c.replace(/\u0001/g, ' ').trim()); };
+      const sepIdx = tl.findIndex(l => /^\s*\|?\s*:?-{2,}/.test(l) && /^[\s|:\-]+$/.test(l));
+      const aligns = sepIdx > -1 ? split(tl[sepIdx]).map(c => /^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : 'left') : [];
+      const rows = tl.filter((_, k) => k !== sepIdx).map(split);
+      P.y += 1; pdfTable(P, rows, aligns, x, width); continue;
+    }
+    const h = t.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      const lvl = h[1].length, txt = pdfStripInline(h[2].replace(/\u0001/g, ' ')).trim();
+      const size = lvl === 1 ? 15 : lvl === 2 ? 12.5 : 11;
+      P.y += lvl === 1 ? 3 : 2.5;
+      let nx = i + 1; while (nx < lines.length && !lines[nx].trim()) nx++;
+      P.ensure(size * 0.45 + (nx < lines.length && isTable(lines[nx]) ? 30 : 12));   // keep the heading with what follows
+      doc.setFont('times', lvl === 3 ? 'bolditalic' : 'bold'); doc.setFontSize(size);
+      doc.setTextColor(...(lvl <= 2 ? PDFC.ink : PDFC.soft));
+      doc.splitTextToSize(lvl === 2 ? txt.toUpperCase() : txt, width).forEach(l => { P.ensure(size * 0.45); doc.text(l, x, P.y, lvl === 2 ? { charSpace: 0.3 } : undefined); P.y += size * 0.45; });
+      if (lvl <= 2) { const ly = P.y - size * 0.45 + 1.8; doc.setDrawColor(...PDFC.gold); doc.setLineWidth(lvl === 1 ? 0.45 : 0.25); doc.line(x, ly, x + (lvl === 1 ? width : Math.min(width, 50)), ly); P.y += 2.2; }
+      else P.y += 0.6;
+      i++; continue;
+    }
+    if (/^([-*_]\s*){3,}$/.test(t)) {
+      P.ensure(5); doc.setDrawColor(...PDFC.rule); doc.setLineWidth(0.3); doc.line(x + width * 0.2, P.y - 1, x + width * 0.8, P.y - 1);
+      doc.setFillColor(...PDFC.gold); const cx = x + width / 2, cy = P.y - 1; doc.lines([[1.4, 1.4], [-1.4, 1.4], [-1.4, -1.4]], cx, cy - 1.4, [1, 1], 'F', true);
+      P.y += 4; i++; continue;
+    }
+    if (/^\s*>/.test(raw)) {
+      const q = []; while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, ''));
+      P.y += 1;
+      pdfRichBlock(P, q.join('\u0001'), x + 6, width - 9, { font: 'italic', color: PDFC.soft, size: 10.5,
+        bar: (top, lh) => { doc.setFillColor(...PDFC.quote); doc.rect(x, top - 0.6, width, lh, 'F'); doc.setFillColor(...PDFC.gold); doc.rect(x, top - 0.6, 1.2, lh, 'F'); } });
+      P.y += 2.5; continue;
+    }
+    const lm = raw.match(listRe);
+    if (lm) {
+      // gather the item with its lazy continuation lines
+      let txt = lm[3]; i++;
+      while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) txt += (txt.endsWith('\u0001') ? '' : ' ') + lines[i++].trim();
+      txt = txt.replace(/\u0001+$/, '');
+      const depth = Math.min(3, Math.floor(lm[1].replace(/\t/g, '  ').length / 2)), ind = 5.5 + depth * 5, ordered = /\d/.test(lm[2]);
+      pdfRichBlock(P, txt, x + ind, width - ind, { marker: yy => {
+        if (ordered) { doc.setFont('times', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...PDFC.gold); doc.text(lm[2].replace(')', '.'), x + ind - 1.5, yy, { align: 'right' }); }
+        else { doc.setFillColor(...PDFC.gold); depth % 2 ? doc.circle(x + ind - 3, yy - 1.3, 0.7, 'S') : doc.circle(x + ind - 3, yy - 1.3, 0.75, 'F'); }
+      } });
+      P.y += 0.8; continue;
+    }
+    // paragraph: join soft-wrapped lines, keep hard breaks
+    let para = t; i++;
+    while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) { const nx = lines[i++].trim(); para += (/(\u0001|\s{2,})$/.test(para) ? '\u0001' : ' ') + nx; }
+    pdfRichBlock(P, para.replace(/\u0001+$/, ''), x, width);
+    P.y += 1.8;
+  }
 }
 
-function pdfRenderTable(doc, headers, dataRows, x, y, maxW, checkPage) {
-  if (!headers.length) return y;
-  const cols = headers.length, colW = maxW / cols, headH = 7, rowH = 6;
-  y = checkPage(y, headH + rowH + 4);
-  doc.setFillColor(40,25,10); doc.rect(x, y, maxW, headH, 'F');
-  doc.setFont('times','bold'); doc.setFontSize(8); doc.setTextColor(255,250,240);
-  for (let ci = 0; ci < headers.length; ci++) {
-    const hx = x + ci * colW;
-    if (ci > 0) { doc.setDrawColor(100,70,35); doc.setLineWidth(0.2); doc.line(hx, y, hx, y+headH); }
-    doc.text(pdfStripInline(headers[ci]).toUpperCase(), hx+2, y+4.8, {maxWidth: colW-4});
-  }
-  doc.setDrawColor(40,25,10); doc.setLineWidth(0.4); doc.rect(x, y, maxW, headH, 'S'); y += headH;
-  for (let ri = 0; ri < dataRows.length; ri++) {
-    y = checkPage(y, rowH+2); const row = dataRows[ri];
-    if (ri % 2 === 0) { doc.setFillColor(242,237,228); doc.rect(x, y, maxW, rowH, 'F'); }
-    doc.setDrawColor(180,160,130); doc.setLineWidth(0.1); doc.rect(x, y, maxW, rowH, 'S');
-    doc.setFont('times','normal'); doc.setFontSize(9); doc.setTextColor(30,20,10);
-    for (let ci2 = 0; ci2 < cols; ci2++) {
-      if (ci2 >= row.length) break;
-      const cellX = x + ci2 * colW;
-      if (ci2 > 0) { doc.setDrawColor(180,160,130); doc.setLineWidth(0.1); doc.line(cellX, y, cellX, y+rowH); }
-      doc.text(pdfStripInline(row[ci2]), cellX+2, y+4.2, {maxWidth: colW-4});
-    }
-    y += rowH;
-  }
-  doc.setDrawColor(40,25,10); doc.setLineWidth(0.3); doc.line(x, y, x+maxW, y);
-  return y + 4;
-}
+// pdfSafe for markdown: keeps the leading spaces that nest lists
+function pdfSafeMD(md) { return String(md || '').split('\n').map(l => { const lead = l.match(/^[ \t]*/)[0]; return lead + pdfSafe(l.slice(lead.length)); }).join('\n'); }
 
-function pdfRenderMD(doc, mdText, x, y, maxW, checkPage) {
-  const lines = (mdText || '').split('\n');
-  const parseRow = line => line.split('|').slice(1,-1).map(c => c.trim());
-  const isSepRow = line => /^\|[\s|:-]+\|/.test(line);
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    if (!raw.trim()) { y += 3; continue; }
-    if (/^\|/.test(raw)) {
-      const tableLines = [];
-      while (i < lines.length && /^\|/.test(lines[i])) { tableLines.push(lines[i]); i++; }
-      i--;
-      const headers = [], dataRows = [];
-      tableLines.forEach((tl, ti) => { if (ti === 0) headers.push(...parseRow(tl)); else if (!isSepRow(tl)) dataRows.push(parseRow(tl)); });
-      y = pdfRenderTable(doc, headers, dataRows, x, y, maxW, checkPage); continue;
-    }
-    if (/^# /.test(raw)) {
-      y = checkPage(y, 14); doc.setFont('times','bold'); doc.setFontSize(15); doc.setTextColor(20,12,5);
-      const wH = doc.splitTextToSize(raw.slice(2), maxW);
-      for (const l of wH) { y = checkPage(y, 9); doc.text(l, x, y); y += 7.5; }
-      doc.setDrawColor(60,40,20); doc.setLineWidth(0.4); doc.line(x, y, x+maxW, y); y += 4; continue;
-    }
-    if (/^## /.test(raw)) {
-      y = checkPage(y, 11); doc.setFont('times','bold'); doc.setFontSize(12); doc.setTextColor(30,18,8);
-      const wH = doc.splitTextToSize(raw.slice(3), maxW);
-      for (const l of wH) { y = checkPage(y, 7); doc.text(l, x, y); y += 6; }
-      doc.setDrawColor(120,90,50); doc.setLineWidth(0.2); doc.line(x, y, x+maxW*0.4, y); y += 3; continue;
-    }
-    if (/^### /.test(raw)) {
-      y = checkPage(y, 9); doc.setFont('times','bolditalic'); doc.setFontSize(11); doc.setTextColor(40,25,10);
-      const wH = doc.splitTextToSize(raw.slice(4), maxW);
-      for (const l of wH) { y = checkPage(y, 6); doc.text(l, x, y); y += 5.5; }
-      y += 2; continue;
-    }
-    if (/^[-*_]{3,}\s*$/.test(raw.trim())) {
-      y = checkPage(y, 6); doc.setDrawColor(140,110,70); doc.setLineWidth(0.3); doc.line(x, y-1, x+maxW, y-1); y += 4; continue;
-    }
-    if (/^> /.test(raw)) {
-      y = checkPage(y, 8);
-      const bqLines = doc.splitTextToSize(pdfStripInline(raw.slice(2)), maxW-8);
-      doc.setFillColor(235,228,215); doc.rect(x, y-3.5, maxW, bqLines.length*5+4, 'F');
-      doc.setFillColor(80,55,25); doc.rect(x, y-3.5, 2.5, bqLines.length*5+4, 'F');
-      doc.setFont('times','italic'); doc.setFontSize(10); doc.setTextColor(50,35,15);
-      for (const l of bqLines) { y = checkPage(y, 6); doc.text(l, x+6, y); y += 5; }
-      y += 3; continue;
-    }
-    if (/^[-*+] /.test(raw)) {
-      y = checkPage(y, 6);
-      const ulLines = doc.splitTextToSize(pdfStripInline(raw.slice(2)), maxW-7);
-      doc.setFont('times','normal'); doc.setFontSize(10); doc.setTextColor(30,20,10);
-      doc.text('\u2022', x+2, y);
-      for (let j = 0; j < ulLines.length; j++) { y = checkPage(y, 5); doc.text(ulLines[j], x+6, y); if (j < ulLines.length-1) y += 5; }
-      y += 5.5; continue;
-    }
-    const olM = raw.match(/^(\d+)\. (.+)/);
-    if (olM) {
-      y = checkPage(y, 6);
-      const olLines = doc.splitTextToSize(pdfStripInline(olM[2]), maxW-8);
-      doc.setFont('times','normal'); doc.setFontSize(10); doc.setTextColor(30,20,10);
-      doc.text(olM[1] + '.', x+1.5, y);
-      for (let j = 0; j < olLines.length; j++) { y = checkPage(y, 5); doc.text(olLines[j], x+7, y); if (j < olLines.length-1) y += 5; }
-      y += 5.5; continue;
-    }
-    y = checkPage(y, 7);
-    y = pdfRenderInline(doc, raw, x, y, maxW, checkPage, 10);
-    y += 1;
-  }
-  return y;
-}
-
-async function exportPDF() {
-  if (!characters.length && !journal.length) { toast('⚠ Nothing to export yet!', true); return; }
+async function exportPDF(opts) {
+  opts = opts || {};
+  const includeJournal = opts.journal != null ? opts.journal : (document.getElementById('pdf-include-journal') || { checked: true }).checked;
+  const useSheets = !opts.noFields && (opts.sheets != null ? opts.sheets : (document.getElementById('pdf-use-sheet') || { checked: true }).checked);
   const selectedIds = getSelectedCharIds('pdf-char-list');
-  if (characters.length >= 2 && !selectedIds.length) { toast('⚠ Select at least one character', true); return; }
-  const charsToExport = selectedIds.length ? characters.filter(c => selectedIds.includes(c.id)) : characters;
+  if (!opts.chars && characters.length >= 2 && !selectedIds.length && !(includeJournal && journal.length)) { toast('⚠ Select at least one character', true); return; }
+  const charsToExport = opts.chars || (characters.length >= 2 ? characters.filter(c => selectedIds.includes(c.id)) : characters.slice());
+  if (!charsToExport.length && !(includeJournal && journal.length)) { toast('⚠ Nothing to export yet!', true); return; }
   if (!window.jspdf || !window.jspdf.jsPDF) { toast('⚠ PDF export needs an internet connection to load its library. JSON backup works offline.', true); return; }
   const progress = document.getElementById('pdf-progress'), bar = document.getElementById('pdf-bar');
   progress.style.display = 'block'; bar.style.width = '5%';
   await new Promise(r => setTimeout(r, 50));
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-  const W = 210, H = 297;
-  const ML = 14, MR = 14, MT = 14, MB = 14;
-  const CW = W - ML - MR;
-  const MM = 2.8346;
-  const fieldSpecs = [];
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, ML = 17, MR = 17, MT = 19, MB = 22, CW = W - ML - MR, MM = 2.8346;
+  const fillable = !!window.PDFLib && !opts.noFields;
+  // Characters whose rule set has its own sheet get that sheet, filled in
+  const sheetFor = {}, pdfWarn = [];
+  if (useSheets && fillable) {
+    for (const c of charsToExport) {
+      const rs = [...ruleSets].reverse().find(r => r.name === c.ruleSet && r.sheet && r.sheet.fields.length);
+      if (!rs) continue;
+      try {
+        if (!(await sheetDbGet(rs.id))) { pdfWarn.push('the ' + rs.name + ' sheet file is not on this device, so ' + (c.name || 'a character') + ' got The Chronicles sheet (upload it again on the Rules tab)'); continue; }
+        let aiVals = {};
+        if (Object.values(rs.sheet.map).includes('ai') && !aiNotReady()) { toast('✦ The Assistant is filling ' + (c.name || 'the') + "'s sheet…"); aiVals = await sheetAiValues(rs, c); }
+        const bytes = await sheetFill(rs, c, aiVals);
+        if (bytes) sheetFor[c.id] = { rs, bytes, pages: rs.sheet.pages };
+      } catch (e) { console.warn('sheet fill failed', e); pdfWarn.push('could not fill the ' + rs.name + ' sheet (' + (e.message || e) + '), so The Chronicles sheet was used'); }
+    }
+  }
+  const inserts = [];   // official sheet pages go in front of jsPDF page index "at"
+  let jsPages = 0;      // jsPDF pages that hold content
+  const fieldSpecs = [], pageLabels = [];
   let pageIndex = 0;
+  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-  function addField(name, value, xMM, yMM, wMM, hMM, multiline) {
-    fieldSpecs.push({ page: pageIndex, name, value: pdfSafe(value),
-      x: xMM * MM, y: (H - yMM - hMM) * MM,
-      w: wMM * MM, h: hMM * MM, multiline: !!multiline });
+  // A form field is drawn instead of printed text, never on top of it
+  function addField(name, value, x, y, w, h, o) {
+    o = o || {};
+    fieldSpecs.push({ page: pageIndex, name, value: pdfSafe(value), x: x * MM, y: (H - y - h) * MM, w: w * MM, h: h * MM,
+      multiline: !!o.multiline, size: o.size || 10, align: o.align || 'left' });
+  }
+  function valueOrField(name, value, x, y, w, h, o) {
+    o = o || {};
+    if (fillable) return addField(name, value, x, y, w, h, o);
+    doc.setFont('times', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10); doc.setTextColor(...PDFC.ink);
+    const tx = o.align === 'center' ? x + w / 2 : o.align === 'right' ? x + w : x + 1;
+    doc.text(pdfSafe(String(value == null ? '' : value)), tx, y + h * 0.72, { align: o.align || 'left' });
+  }
+  function pageFrame(label) {
+    doc.setFillColor(...PDFC.page); doc.rect(0, 0, W, H, 'F');
+    doc.setDrawColor(...PDFC.gold); doc.setLineWidth(0.7); doc.rect(9, 9, W - 18, H - 18, 'S');
+    doc.setDrawColor(...PDFC.goldLine); doc.setLineWidth(0.2); doc.rect(11, 11, W - 22, H - 22, 'S');
+    doc.setFillColor(...PDFC.gold);
+    [[9, 9], [W - 9, 9], [9, H - 9], [W - 9, H - 9]].forEach(([cx, cy]) => doc.lines([[1.8, 1.8], [-1.8, 1.8], [-1.8, -1.8]], cx, cy - 1.8, [1, 1], 'F', true));
+    pageLabels[pageIndex] = label;
+  }
+  function newPage(label) { doc.addPage(); pageIndex++; pageFrame(label); }
+  function label(t, x, y, o) { doc.setFont('times', 'bold'); doc.setFontSize(6.5); doc.setTextColor(...PDFC.muted); doc.text(pdfSafe(t).toUpperCase(), x, y, Object.assign({ charSpace: 0.35 }, o || {})); }
+  function box(x, y, w, h, fill) { doc.setFillColor(...(fill || PDFC.fill)); doc.setDrawColor(...PDFC.goldLine); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 1.2, 1.2, 'FD'); }
+  function sectionTitle(P, t) {
+    P.ensure(14);
+    doc.setFont('times', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDFC.gold);
+    doc.text(pdfSafe(t).toUpperCase(), ML, P.y, { charSpace: 0.6 });
+    const tw = doc.getTextWidth(pdfSafe(t).toUpperCase()) + pdfSafe(t).length * 0.6 + 3;
+    doc.setDrawColor(...PDFC.goldLine); doc.setLineWidth(0.3); doc.line(ML + tw, P.y - 1.2, W - MR, P.y - 1.2);
+    P.y += 6;
+  }
+  function makeFlow(contLabel, contTitle) {
+    const P = { doc, y: MT, bottom: H - MB };
+    P.newPage = () => {
+      newPage(contLabel); P.y = MT;
+      if (contTitle) { doc.setFont('times', 'italic'); doc.setFontSize(9); doc.setTextColor(...PDFC.muted); doc.text(pdfSafe(contTitle), ML, P.y); doc.setDrawColor(...PDFC.rule); doc.setLineWidth(0.2); doc.line(ML, P.y + 2, W - MR, P.y + 2); P.y += 9; }
+    };
+    P.ensure = h => { if (P.y + h > P.bottom) P.newPage(); };
+    return P;
+  }
+  function band(y, h) {
+    doc.setFillColor(...PDFC.band); doc.rect(ML, y, CW, h, 'F');
+    doc.setDrawColor(...PDFC.gold); doc.setLineWidth(0.5); doc.line(ML, y + 0.8, ML + CW, y + 0.8); doc.line(ML, y + h - 0.8, ML + CW, y + h - 0.8);
   }
 
-  function drawPageBorder() {
-    doc.setFillColor(252,248,240); doc.rect(0,0,W,H,'F');
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.6); doc.rect(8,8,W-16,H-16,'S');
-    doc.setDrawColor(200,168,75); doc.setLineWidth(0.2); doc.rect(10,10,W-20,H-20,'S');
-    doc.setFillColor(160,130,80);
-    [[8,8],[W-8,8],[8,H-8],[W-8,H-8]].forEach(([cx,cy]) => doc.rect(cx-1.2,cy-1.2,2.4,2.4,'F'));
+  function drawNotesOnly(c, rs) {
+    const name = pdfSafe(c.name || 'Unnamed'), y = MT - 2; band(y, 16);
+    doc.setFont('times', 'bold'); doc.setFontSize(16); doc.setTextColor(...PDFC.bandText); doc.text(name, ML + 6, y + 10.5);
+    doc.setFont('times', 'italic'); doc.setFontSize(9.5); doc.setTextColor(214, 192, 140); doc.text('Notes  \u00b7  ' + pdfSafe(rs.name), W - MR - 6, y + 10.5, { align: 'right' });
+    const P = makeFlow('Character', name + ' - notes continued'); P.y = y + 26;
+    pdfMarkdown(P, pdfSafeMD(c.notes || ''), ML, CW);
   }
+  function drawCharacter(c, ci) {
+    const pfx = 'char_' + ci + '_', name = pdfSafe(c.name || 'Unnamed');
+    // ── Header band: name and who they are
+    let size = 24; doc.setFont('times', 'bold');
+    while (size > 15) { doc.setFontSize(size); if (doc.getTextWidth(name) <= CW - 12) break; size -= 1; }
+    doc.setFontSize(size);
+    const nameLines = doc.splitTextToSize(name, CW - 12), bandH = 16 + nameLines.length * size * 0.42;
+    let y = MT - 2; band(y, bandH);
+    doc.setTextColor(...PDFC.bandText);
+    nameLines.forEach((l, k) => doc.text(l, ML + 6, y + 3.5 + size * 0.42 * (k + 1)));
+    const sub = ['Level ' + (c.level || '1'), c.race, c.cls].filter(v => v && v !== '—').map(pdfSafe).join('  \u00b7  ');
+    doc.setFont('times', 'italic'); doc.setFontSize(10); doc.setTextColor(214, 192, 140);
+    doc.text(sub, ML + 6, y + bandH - 4.6);
+    y += bandH + 5;
 
-  function sectionRule(label, y) {
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.3); doc.line(ML,y,W-MR,y);
-    if (label) {
-      doc.setFillColor(252,248,234);
-      const tw = doc.getTextWidth(label)+4;
-      doc.rect(W/2-tw/2,y-3,tw,4.5,'F');
-      doc.setFont('times','bold'); doc.setFontSize(6.5); doc.setTextColor(120,90,40);
-      doc.text(label.toUpperCase(),W/2,y+0.8,{align:'center'});
-    }
-  }
-
-  function drawCharPage(c, charIdx) {
-    drawPageBorder();
-    const pfx = 'char_'+charIdx+'_';
-    let y = MT+2;
-
-    // Header band
-    doc.setFillColor(30,18,6); doc.rect(ML,y,CW,18,'F');
-    doc.setDrawColor(200,168,75); doc.setLineWidth(0.4);
-    doc.line(ML,y,ML+CW,y); doc.line(ML,y+18,ML+CW,y+18);
-    doc.setFont('times','bold'); doc.setFontSize(18); doc.setTextColor(232,210,130);
-    doc.text(pdfSafe(c.name),ML+5,y+12);
-    addField(pfx+'name', c.name, ML+4, y+1, 90, 10);
-    doc.setFont('times','italic'); doc.setFontSize(8.5); doc.setTextColor(180,155,100);
-    doc.text(pdfSafe('Level '+c.level+'  \u00b7  '+c.race+'  \u00b7  '+c.cls), W-MR-3, y+7, {align:'right'});
-
-    // HP bar in header
-    const hpFill = Math.max(0,Math.min(1,c.hp/c.maxhp));
-    const barW=52,barH=4,barX=W-MR-3-barW,barY=y+11;
-    doc.setFillColor(20,10,5); doc.rect(barX,barY,barW,barH,'F');
-    const fc=hpFill>.5?[60,140,60]:hpFill>.25?[180,120,30]:[180,40,40];
-    doc.setFillColor(...fc); doc.rect(barX,barY,barW*hpFill,barH,'F');
-    doc.setDrawColor(120,90,40); doc.setLineWidth(0.2); doc.rect(barX,barY,barW,barH,'S');
-    doc.setFont('times','bold'); doc.setFontSize(7); doc.setTextColor(230,210,160);
-    doc.text((pdfSafe(hpAbbr())+'  ')+c.hp+' / '+c.maxhp, barX+barW/2, barY+3, {align:'center'});
-    y += 22;
-
-    // Stat blocks
-    const stats = c.stats||[];
-    if (stats.length) {
-      const cols=Math.min(10,stats.length), bw=CW/cols, bh=16;
-      stats.slice(0,cols).forEach((s,idx) => {
-        const bx=ML+idx*bw, even=idx%2===0;
-        doc.setFillColor(even?245:237,even?239:232,even?225:214);
-        doc.rect(bx,y,bw,bh,'F');
-        doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(bx,y,bw,bh,'S');
-        doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-        doc.text(pdfSafe(s.name||'').toUpperCase().slice(0,5),bx+bw/2,y+4,{align:'center'});
-        doc.setFont('times','bold'); doc.setFontSize(12); doc.setTextColor(15,10,5);
-        doc.text(s.val!==''&&s.val!=null?pdfSafe(String(s.val)):'-',bx+bw/2,y+11.5,{align:'center'});
-        if (s.mod!==''&&s.mod!=null) { doc.setFont('times','italic'); doc.setFontSize(6); doc.setTextColor(100,70,25); doc.text(pdfSafe(String(s.mod)),bx+bw/2,y+15.2,{align:'center'}); }
-        addField(pfx+'stat_'+idx+'_val', s.val, bx+1, y+5, bw-2, 7);
-        addField(pfx+'stat_'+idx+'_mod', s.mod, bx+1, y+12.5, bw-2, 3.5);
-      });
-      y += bh+4;
-    }
-
-    // Two-column body
-    const colGap=5, leftW=58, rightW=CW-leftW-colGap;
-    const leftX=ML, rightX=ML+leftW+colGap;
-    let ly=y, ry=y;
-
-    // Left info boxes
-    [['Race',c.race],['Class',c.cls],['Level',String(c.level)]].forEach(([label,val]) => {
-      doc.setFillColor(242,236,220); doc.rect(leftX,ly,leftW,9,'F');
-      doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(leftX,ly,leftW,9,'S');
-      doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-      doc.text(label.toUpperCase(),leftX+2.5,ly+3.8);
-      doc.setFont('times','normal'); doc.setFontSize(9); doc.setTextColor(20,12,5);
-      doc.text(pdfSafe(String(val||'-')),leftX+2.5,ly+7.8);
-      addField(pfx+label.toLowerCase(), val, leftX+1, ly+4.5, leftW-2, 4);
-      ly+=10;
+    // ── Vitals row: HP tracker, race, class, level
+    const hpW = 54, infoW = (CW - hpW - 9) / 3, rowH = 17;
+    box(ML, y, hpW, rowH, PDFC.fill2);
+    label(hpName(), ML + 3, y + 4.2);
+    valueOrField(pfx + 'hp_current', c.hp, ML + 3, y + 6.5, 20, 8, { size: 15, align: 'center', bold: true });
+    doc.setFont('times', 'normal'); doc.setFontSize(15); doc.setTextColor(...PDFC.muted); doc.text('/', ML + 26, y + 12.6);
+    doc.setFont('times', 'bold'); doc.text(String(c.maxhp), ML + 30, y + 12.6);
+    const fillPct = Math.max(0, Math.min(1, (+c.hp || 0) / (+c.maxhp || 1)));
+    doc.setFillColor(...PDFC.rule); doc.rect(ML + 3, y + 14.3, hpW - 6, 1.3, 'F');
+    doc.setFillColor(...(fillPct > .5 ? [74, 130, 64] : fillPct > .25 ? [190, 130, 40] : [170, 50, 40])); doc.rect(ML + 3, y + 14.3, (hpW - 6) * fillPct, 1.3, 'F');
+    [['Race', c.race], ['Class', c.cls], ['Level', c.level]].forEach(([k, v], i) => {
+      const bx = ML + hpW + 3 + i * (infoW + 3);
+      box(bx, y, infoW, rowH); label(k, bx + 3, y + 4.2);
+      doc.setFont('times', 'normal'); doc.setFontSize(11.5); doc.setTextColor(...PDFC.ink);
+      const vl = doc.splitTextToSize(pdfSafe(v && v !== '—' ? String(v) : '-'), infoW - 6).slice(0, 2);
+      vl.forEach((l, k2) => doc.text(l, bx + 3, y + (vl.length > 1 ? 9.6 : 11.8) + k2 * 4.6));
     });
+    y += rowH + 5;
 
-    // HP box
-    doc.setFillColor(242,236,220); doc.rect(leftX,ly,leftW,13,'F');
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(leftX,ly,leftW,13,'S');
-    doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-    doc.text(pdfSafe(hpName()).toUpperCase(),leftX+2.5,ly+3.8);
-    doc.setFont('times','bold'); doc.setFontSize(10); doc.setTextColor(20,12,5);
-    doc.text(c.hp+' / '+c.maxhp,leftX+2.5,ly+9.5);
-    const hpFill2=Math.max(0,Math.min(1,c.hp/c.maxhp));
-    const mBW=leftW-5,mBH=2.5,mBY=ly+10.5;
-    doc.setFillColor(200,185,160); doc.rect(leftX+2.5,mBY,mBW,mBH,'F');
-    const fc2=hpFill2>.5?[60,140,60]:hpFill2>.25?[180,120,30]:[180,40,40];
-    doc.setFillColor(...fc2); doc.rect(leftX+2.5,mBY,mBW*hpFill2,mBH,'F');
-    doc.setDrawColor(140,110,70); doc.setLineWidth(0.1); doc.rect(leftX+2.5,mBY,mBW,mBH,'S');
-    addField(pfx+'hp_current', c.hp, leftX+1, ly+5.5, (leftW-4)/2, 5);
-    addField(pfx+'hp_max', c.maxhp, leftX+1+(leftW-4)/2+1, ly+5.5, (leftW-4)/2, 5);
-    ly+=14;
-
-    // Extra notes box bottom-left
-    const leftRemH=H-MB-ly-6;
-    if (leftRemH>10) {
-      doc.setFillColor(248,244,234); doc.rect(leftX,ly,leftW,leftRemH,'F');
-      doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(leftX,ly,leftW,leftRemH,'S');
-      doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(100,70,25);
-      doc.text('EXTRA NOTES',leftX+2.5,ly+4);
-      addField(pfx+'extra_notes', '', leftX+1, ly+5, leftW-2, leftRemH-6, true);
+    // ── Stats grid (wraps instead of cutting stats off)
+    const stats = (c.stats || []).filter(s => s && (s.name || s.val));
+    if (stats.length) {
+      const perRow = Math.min(8, Math.max(stats.length <= 8 ? stats.length : Math.ceil(stats.length / Math.ceil(stats.length / 8)), 1));
+      const hasMod = stats.some(s => s.mod !== '' && s.mod != null), gap = 2.5, bw = (CW - gap * (perRow - 1)) / perRow, bh = hasMod ? 19 : 16;
+      stats.forEach((s, i) => {
+        const bx = ML + (i % perRow) * (bw + gap), by = y + Math.floor(i / perRow) * (bh + gap);
+        box(bx, by, bw, bh);
+        doc.setFont('times', 'bold'); doc.setFontSize(7); doc.setTextColor(...PDFC.muted);
+        doc.text(doc.splitTextToSize(pdfSafe(s.name || '').toUpperCase(), bw - 2)[0] || '', bx + bw / 2, by + 4.6, { align: 'center', charSpace: 0.3 });
+        doc.setFontSize(17); doc.setTextColor(...PDFC.ink);
+        doc.text(s.val !== '' && s.val != null ? pdfSafe(String(s.val)) : '-', bx + bw / 2, by + 12.4, { align: 'center' });
+        if (s.mod !== '' && s.mod != null) {
+          const mt = pdfSafe(String(s.mod)); doc.setFontSize(8.5); const mw = Math.max(9, doc.getTextWidth(mt) + 4);
+          doc.setFillColor(...PDFC.page); doc.setDrawColor(...PDFC.gold); doc.setLineWidth(0.25); doc.roundedRect(bx + bw / 2 - mw / 2, by + 14, mw, 4, 2, 2, 'FD');
+          doc.setTextColor(...PDFC.soft); doc.text(mt, bx + bw / 2, by + 17, { align: 'center' });
+        }
+      });
+      y += Math.ceil(stats.length / perRow) * (bh + gap) + 3;
     }
 
-    // Right notes panel — now renders markdown!
-    const notesH=H-MB-ry-6;
-    doc.setFillColor(248,244,234); doc.rect(rightX,ry,rightW,notesH,'F');
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.rect(rightX,ry,rightW,notesH,'S');
-    sectionRule('Notes & Backstory',ry+0.1);
-    ry+=6;
-
-    const extraMd = [(c.resources || []).length ? '**Resources:** ' + c.resources.map(x => `${x.name} ${x.cur}/${x.max}`).join(' · ') : '', (c.conditions || []).length ? '**Conditions:** ' + c.conditions.join(', ') : ''].filter(Boolean).join('\n\n');
-    const notesMd = pdfSafe([extraMd, c.notes || ''].filter(Boolean).join('\n\n'));
-    if (notesMd) {
-      // ── FIX: use pdfRenderMD instead of plain stripped text ──
-      // clampedCheck keeps rendering within the notes panel without adding new pages
-      const maxNoteY = ry + notesH - 8;
-      const clampedCheck = (cy, need) => cy + need > maxNoteY ? maxNoteY : cy;
-      ry = pdfRenderMD(doc, notesMd, rightX+3, ry, rightW-6, clampedCheck);
+    // ── Resources and conditions (fillable trackers)
+    const res = c.resources || [];
+    if (res.length) {
+      const per = Math.min(4, res.length), gap = 3, rw = (CW - gap * (per - 1)) / per, rh = 13;
+      res.forEach((r, i) => {
+        const bx = ML + (i % per) * (rw + gap), by = y + Math.floor(i / per) * (rh + gap);
+        box(bx, by, rw, rh); label(doc.splitTextToSize(pdfSafe(r.name || 'Resource'), rw - 6)[0], bx + 3, by + 4.2);
+        valueOrField(pfx + 'res_' + i, r.cur, bx + 3, by + 6, 14, 6, { size: 12, align: 'center', bold: true });
+        doc.setFont('times', 'normal'); doc.setFontSize(12); doc.setTextColor(...PDFC.muted); doc.text('/ ' + pdfSafe(String(r.max)), bx + 19, by + 10.6);
+      });
+      y += Math.ceil(res.length / per) * (rh + gap) + 2;
     }
+    box(ML, y, CW, 10); label('Conditions', ML + 3, y + 6.2);
+    valueOrField(pfx + 'conditions', (c.conditions || []).join(', '), ML + 27, y + 2, CW - 30, 6.5, { size: 10.5 });
+    y += 17;
 
-    addField(pfx+'notes', c.notes||'', rightX+1, y+6, rightW-2, notesH-7, true);
+    // ── Notes & backstory, flowing onto extra pages
+    const P = makeFlow('Character', name + ' - continued');
+    P.y = y;
+    const notes = pdfSafeMD(c.notes || '');
+    if (notes.trim()) { sectionTitle(P, 'Notes & Backstory'); pdfMarkdown(P, notes, ML, CW); P.y += 2; }
 
-    // Footer
-    const footY=H-MB-4;
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.3); doc.line(ML,footY,W-MR,footY);
-    doc.setFont('times','italic'); doc.setFontSize(6.5); doc.setTextColor(140,110,60);
-    doc.text('The Chronicles',ML,footY+3);
-    doc.text(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),W-MR,footY+3,{align:'right'});
+    // ── Blank fillable session notes on whatever space is left (or a fresh page)
+    if (P.bottom - P.y < 45) P.newPage();
+    sectionTitle(P, 'Session Notes');
+    const sh = P.bottom - P.y;
+    doc.setDrawColor(...PDFC.goldLine); doc.setLineWidth(0.2); doc.roundedRect(ML, P.y - 2, CW, sh, 1.2, 1.2, 'S');
+    doc.setDrawColor(232, 222, 200); doc.setLineWidth(0.15);
+    for (let ly = P.y + 5; ly < P.y + sh - 4; ly += 6.5) doc.line(ML + 3, ly, ML + CW - 3, ly);
+    if (fillable) addField(pfx + 'session_notes', '', ML + 1.5, P.y - 1, CW - 3, sh - 2, { multiline: true, size: 10.5 });
   }
 
-  // Render character pages
-  bar.style.width='15%';
-  for (let ci=0;ci<charsToExport.length;ci++) {
-    if (ci>0) { doc.addPage(); pageIndex++; }
-    drawCharPage(charsToExport[ci],ci);
-    bar.style.width=(15+((ci+1)/charsToExport.length)*35)+'%';
-    if (ci%2===1) await new Promise(r=>setTimeout(r,0));
+  function drawJournal() {
+    let y = MT - 2; band(y, 20);
+    doc.setFont('times', 'bold'); doc.setFontSize(22); doc.setTextColor(...PDFC.bandText);
+    doc.text('Journal', W / 2, y + 12.5, { align: 'center' });
+    doc.setFont('times', 'italic'); doc.setFontSize(9); doc.setTextColor(214, 192, 140);
+    doc.text(journal.length + ' entr' + (journal.length === 1 ? 'y' : 'ies'), W / 2, y + 17, { align: 'center' });
+    const P = makeFlow('Journal', 'Journal - continued'); P.y = y + 30;
+    const tagColors = { session: [70, 110, 60], lore: [50, 85, 130], quest: [150, 100, 35], npc: [104, 60, 110], other: [100, 92, 84] };
+    const tagLabels = { session: 'Session Log', lore: 'World Lore', quest: 'Quest / Hook', npc: 'NPC Notes', other: 'Other' };
+    journal.forEach((e, ei) => {
+      if (ei > 0) { P.ensure(10); doc.setDrawColor(...PDFC.rule); doc.setLineWidth(0.25); doc.line(ML + 30, P.y, W / 2 - 4, P.y); doc.line(W / 2 + 4, P.y, W - MR - 30, P.y);
+        doc.setFillColor(...PDFC.gold); doc.lines([[1.6, 1.6], [-1.6, 1.6], [-1.6, -1.6]], W / 2, P.y - 1.6, [1, 1], 'F', true); P.y += 9; }
+      const title = pdfSafe(e.title || 'Untitled');
+      doc.setFont('times', 'bold'); doc.setFontSize(15);
+      const tl = doc.splitTextToSize(title, CW);
+      P.ensure(tl.length * 6.5 + 26);   // keep the entry header with the start of its text
+      // tag pill and date on their own line, above the title
+      const tg = (tagLabels[e.tag] || 'Other').toUpperCase(), tc = tagColors[e.tag] || tagColors.other;
+      doc.setFont('times', 'bold'); doc.setFontSize(7); const pw = doc.getTextWidth(tg) + 7;
+      doc.setFillColor(...tc); doc.roundedRect(ML, P.y - 3.6, pw, 5, 2.5, 2.5, 'F');
+      doc.setTextColor(255, 252, 245); doc.text(tg, ML + pw / 2, P.y, { align: 'center', charSpace: 0.3 });
+      doc.setFont('times', 'italic'); doc.setFontSize(9); doc.setTextColor(...PDFC.muted);
+      doc.text(pdfSafe(e.date || ''), W - MR, P.y, { align: 'right' });
+      P.y += 8;
+      doc.setFont('times', 'bold'); doc.setFontSize(15); doc.setTextColor(...PDFC.ink);
+      tl.forEach(l => { doc.text(l, ML, P.y); P.y += 6.5; });
+      doc.setDrawColor(...PDFC.gold); doc.setLineWidth(0.35); doc.line(ML, P.y - 3.5, ML + CW, P.y - 3.5); P.y += 2;
+      // drop a first heading that only repeats the title
+      let body = pdfSafeMD(e.body || '');
+      const first = body.match(/^\s*#{1,3}\s+(.+)\n?/);
+      if (first && pdfStripInline(first[1]).trim().toLowerCase() === title.trim().toLowerCase()) body = body.slice(first[0].length);
+      if (body.trim()) pdfMarkdown(P, body, ML, CW);
+      P.y += 3;
+    });
   }
 
-  // Journal pages
-  if (journal.length) {
-    doc.addPage(); pageIndex++; drawPageBorder();
-    let y=MT+4;
-    doc.setFillColor(30,18,6); doc.rect(ML,y,CW,14,'F');
-    doc.setDrawColor(200,168,75); doc.setLineWidth(0.4);
-    doc.line(ML,y,ML+CW,y); doc.line(ML,y+14,ML+CW,y+14);
-    doc.setFont('times','bold'); doc.setFontSize(20); doc.setTextColor(232,210,130);
-    doc.text('Journal',W/2,y+10,{align:'center'});
-    y+=20;
-
-    const tagColors={session:[60,100,50],lore:[40,70,110],quest:[130,85,25],npc:[90,45,90],other:[80,75,70]};
-    const tagLabels={session:'Session Log',lore:'World Lore',quest:'Quest / Hook',npc:'NPC Notes',other:'Other'};
-
-    function checkJournalPage(cy,need) {
-      if (cy+need>H-MB-4) {
-        doc.addPage(); pageIndex++; drawPageBorder(); cy=MT+4;
-        doc.setFont('times','italic'); doc.setFontSize(6.5); doc.setTextColor(160,130,80);
-        doc.text('The Chronicles \u2014 Journal',W/2,cy,{align:'center'}); cy+=5;
-      }
-      return cy;
+  // ── Build the document
+  let first = true;
+  bar.style.width = '15%';
+  for (let ci = 0; ci < charsToExport.length; ci++) {
+    const c = charsToExport[ci], sh = sheetFor[c.id];
+    if (sh) {
+      inserts.push({ at: first ? 0 : doc.getNumberOfPages(), bytes: sh.bytes, pages: sh.pages });
+      if (!sh.rs.sheet.notesPages || !String(c.notes || '').trim()) continue;
+      if (!first) newPage('Character'); else pageFrame('Character');
+      first = false; drawNotesOnly(c, sh.rs); continue;
     }
-
-    for (let ei=0;ei<journal.length;ei++) {
-      const e=journal[ei];
-      y=checkJournalPage(y,30);
-      const tc=tagColors[e.tag]||tagColors.other;
-      doc.setFillColor(...tc); doc.roundedRect(ML,y,30,5,1,1,'F');
-      doc.setFont('times','bold'); doc.setFontSize(5.5); doc.setTextColor(255,252,245);
-      doc.text((tagLabels[e.tag]||'Other').toUpperCase(),ML+15,y+3.5,{align:'center'});
-      doc.setFont('times','italic'); doc.setFontSize(7.5); doc.setTextColor(110,80,35);
-      doc.text(pdfSafe(e.date),W-MR,y+3.8,{align:'right'}); y+=7;
-
-      y=checkJournalPage(y,10);
-      doc.setFont('times','bold'); doc.setFontSize(13); doc.setTextColor(20,12,5);
-      const titleLines=doc.splitTextToSize(pdfSafe(e.title),CW);
-      titleLines.forEach(l=>{ y=checkJournalPage(y,7); doc.text(l,ML,y); y+=6.5; });
-      doc.setDrawColor(160,130,80); doc.setLineWidth(0.2); doc.line(ML,y,ML+CW,y); y+=4;
-
-      const entryStartY=y, entryStartPage=pageIndex;
-      if (e.body) {
-        const bodyLines=doc.splitTextToSize(pdfSafe(pdfStripInline(e.body)),CW);
-        doc.setFont('times','normal'); doc.setFontSize(8.5); doc.setTextColor(30,20,10);
-        for (const line of bodyLines) { y=checkJournalPage(y,5); doc.text(line,ML,y); y+=4.5; }
-      }
-      const entryH=Math.min(y-entryStartY+2,H-MB-entryStartY-6);
-      if (entryH>4) fieldSpecs.push({page:entryStartPage,name:'journal_'+ei+'_body',value:pdfSafe(pdfStripInline(e.body||'')),x:ML*MM,y:(H-entryStartY-entryH)*MM,w:CW*MM,h:entryH*MM,multiline:true});
-
-      y+=3;
-      if (ei<journal.length-1) { y=checkJournalPage(y,8); doc.setDrawColor(160,130,80); doc.setLineWidth(0.15); doc.line(ML+20,y,W-MR-20,y); y+=6; }
-      if (ei%4===3) await new Promise(r=>setTimeout(r,0));
-    }
-
-    const footY=H-MB-4;
-    doc.setDrawColor(160,130,80); doc.setLineWidth(0.3); doc.line(ML,footY,W-MR,footY);
-    doc.setFont('times','italic'); doc.setFontSize(6.5); doc.setTextColor(140,110,60);
-    doc.text('The Chronicles',ML,footY+3);
-    doc.text(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),W-MR,footY+3,{align:'right'});
+    if (!first) newPage('Character'); else pageFrame('Character');
+    first = false;
+    drawCharacter(c, ci);
+    bar.style.width = (15 + ((ci + 1) / charsToExport.length) * 30) + '%';
+    if (ci % 2 === 1) await new Promise(r => setTimeout(r, 0));
   }
+  if (includeJournal && journal.length) {
+    if (!first) newPage('Journal'); else pageFrame('Journal');
+    first = false;
+    drawJournal();
+  }
+  // Footers with page numbers (counting the official sheet pages that get slotted in)
+  jsPages = first ? 0 : doc.getNumberOfPages();
+  const total = jsPages + inserts.reduce((a, x) => a + x.pages, 0);
+  for (let p = 1; p <= jsPages; p++) {
+    doc.setPage(p);
+    const shown = p + inserts.filter(x => x.at <= p - 1).reduce((a, x) => a + x.pages, 0);
+    const fy = H - MB + 8;
+    doc.setDrawColor(...PDFC.goldLine); doc.setLineWidth(0.25); doc.line(ML, fy - 4, W - MR, fy - 4);
+    doc.setFont('times', 'italic'); doc.setFontSize(8); doc.setTextColor(...PDFC.muted);
+    doc.text('The Chronicles' + (pageLabels[p - 1] ? '  \u00b7  ' + pageLabels[p - 1] : ''), ML, fy);
+    doc.text(today + '  \u00b7  Page ' + shown + ' of ' + total, W - MR, fy, { align: 'right' });
+  }
+  bar.style.width = '60%';
+  await new Promise(r => setTimeout(r, 30));
 
-  bar.style.width='60%';
-  await new Promise(r=>setTimeout(r,30));
-
-  // Inject AcroForm fields with pdf-lib
+  const charPart = charsToExport.length < characters.length ? '-' + charsToExport.length + 'chars' : '';
+  const filename = 'Chronicles' + charPart + '-' + new Date().toISOString().slice(0, 10) + '.pdf';
+  const what = charsToExport.length ? charsToExport.length + ' character' + (charsToExport.length !== 1 ? 's' : '') : 'journal only';
   try {
-    if (!window.PDFLib) throw new Error('pdf-lib not loaded');
-    const { PDFDocument, rgb, PDFName } = PDFLib;
-    const jsPdfBytes = doc.output('arraybuffer');
-    const pdfDoc = await PDFDocument.load(jsPdfBytes);
-    const pages = pdfDoc.getPages();
-    const form  = pdfDoc.getForm();
-
+    if (!fillable) throw new Error('pdf-lib not loaded');
+    const { PDFDocument, rgb, PDFName, StandardFonts, TextAlignment } = PDFLib;
+    const pdfDoc = await PDFDocument.load(doc.output('arraybuffer'));
+    const pages = pdfDoc.getPages(), form = pdfDoc.getForm();
+    const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
     for (const f of fieldSpecs) {
-      const pg = pages[f.page];
-      if (!pg) continue;
+      const pg = pages[f.page]; if (!pg) continue;
       const field = form.createTextField(f.name);
-      field.setText(f.value);
       if (f.multiline) field.enableMultiline();
-      field.addToPage(pg, {
-        x:f.x, y:f.y, width:f.w, height:f.h,
-        borderWidth:0,
-        textColor: rgb(0.08,0.05,0.02),
-        fontSize: f.h*MM > 6 ? 9 : 7
-      });
-      field.acroField.getWidgets().forEach(w => {
-        w.dict.set(PDFName.of('MK'), pdfDoc.context.obj({}));
-      });
+      field.setText(f.value);
+      field.addToPage(pg, { x: f.x, y: f.y, width: f.w, height: f.h, borderWidth: 0, textColor: rgb(0.13, 0.09, 0.05), font });
+      field.setFontSize(f.size);
+      field.setAlignment(f.align === 'center' ? TextAlignment.Center : f.align === 'right' ? TextAlignment.Right : TextAlignment.Left);
+      field.acroField.getWidgets().forEach(w => w.dict.set(PDFName.of('MK'), pdfDoc.context.obj({})));
     }
-
-    bar.style.width='92%';
-    await new Promise(r=>setTimeout(r,30));
-    const finalBytes = await pdfDoc.save();
-    const charPart=charsToExport.length<characters.length?'-'+charsToExport.length+'chars':'';
-    const filename='Chronicles'+charPart+'-'+new Date().toISOString().slice(0,10)+'.pdf';
-    triggerDownload(filename, 'application/pdf', finalBytes);
-    toast('✦ Fillable PDF exported ('+charsToExport.length+' character'+(charsToExport.length!==1?'s':'')+')');
-  } catch(err) {
-    console.warn('pdf-lib error, falling back:', err);
-    const charPart=charsToExport.length<characters.length?'-'+charsToExport.length+'chars':'';
-    const filename='Chronicles'+charPart+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+    form.updateFieldAppearances(font);
+    for (const ins of inserts.slice().reverse()) {
+      const src = await PDFDocument.load(ins.bytes, { ignoreEncryption: true });
+      const copied = await pdfDoc.copyPages(src, src.getPageIndices());
+      copied.forEach((pg, k) => pdfDoc.insertPage(ins.at + k, pg));
+    }
+    if (!jsPages && inserts.length) pdfDoc.removePage(pdfDoc.getPageCount() - 1);   // the unused blank page
+    bar.style.width = '92%';
+    await new Promise(r => setTimeout(r, 30));
+    triggerDownload(filename, 'application/pdf', await pdfDoc.save());
+    toast(pdfWarn.length ? '⚠ PDF exported, but ' + pdfWarn.join('; ') : '✦ PDF exported (' + what + ')', !!pdfWarn.length);
+  } catch (err) {
+    if (fillable) { console.warn('pdf-lib error, exporting without fillable fields:', err); progress.style.display = 'none'; return exportPDF({ ...opts, noFields: true }); }
     triggerDownload(filename, 'application/pdf', doc.output('arraybuffer'));
-    toast('✦ PDF exported ('+charsToExport.length+' character'+(charsToExport.length!==1?'s':'')+')');
+    toast('✦ PDF exported (' + what + ')');
   }
-
-  bar.style.width='100%';
-  setTimeout(()=>{ progress.style.display='none'; bar.style.width='0'; },900);
+  bar.style.width = '100%';
+  setTimeout(() => { progress.style.display = 'none'; bar.style.width = '0'; }, 900);
 }
 
 // ════════════════════════════════════════════════════
@@ -3387,6 +3484,7 @@ function renderRulesTab() {
     ${(v.monster_stats || []).length ? `<div class="cat-sub">Monster stats</div><table class="rs-table"><tbody>${v.monster_stats.map(a => row(a.name, esc(a.description || ''))).join('')}</tbody></table>` : ''}
     </div>
     <div style="margin:-.4rem 0 1rem"><button class="btn btn-primary" onclick="openGmScreen(${v.id})">🛡 Open GM Screen</button></div>
+    ${sheetCardHTML(v)}
     ${hbCardHTML(v)}
     ${v.quick_reference ? `<div class="card"><div class="section-title">Quick Reference</div><div class="rs-quickref">${mdParse(v.quick_reference)}</div></div>` : ''}`;
 }
@@ -3405,9 +3503,238 @@ function deleteRuleSet(id) {
   const x = ruleSets.find(r => r.id === id); if (!x) return;
   if (!confirm(`Delete the rule set “${x.name}”? Your characters, monsters and notes are kept.`)) return;
   ruleSets = ruleSets.filter(r => r.id !== id);
+  if (x.sheet) sheetDbDel(id);
   if (String(rulesMode) === String(id)) { rulesMode = 'classic'; try { localStorage.setItem('Chronicles_rules', 'classic'); } catch (e) {} }
   scheduleSave(); applyRulesMode(); toast('Rule set deleted');
 }
+// ════════════════════════════════════════════════════
+// OFFICIAL CHARACTER SHEETS (a game's own fillable PDF, per rule set)
+// The PDF lives in IndexedDB; the rule set keeps { name, size, pages, fields, map, notesPages }
+// ════════════════════════════════════════════════════
+const SHEET_BASE_SOURCES = [
+  ['name', 'Name'], ['race', 'Race / Kin'], ['cls', 'Class / Profession'], ['level', 'Level'],
+  ['hp', 'HP: current'], ['maxhp', 'HP: max'], ['hpboth', 'HP: current / max'],
+  ['conditions', 'Conditions'], ['notes', 'Notes (plain text)'], ['rules', 'Rule set name'], ['date', "Today's date"]
+];
+function normSheet(s) {
+  if (!s || typeof s !== 'object') return null;
+  const fields = (Array.isArray(s.fields) ? s.fields : []).filter(f => f && f.n).map(f => ({ n: String(f.n), t: String(f.t || 'text'), o: Array.isArray(f.o) ? f.o.map(String) : [] }));
+  const map = {};
+  Object.entries(s.map && typeof s.map === 'object' ? s.map : {}).forEach(([k, v]) => { if (v) map[String(k)] = String(v); });
+  return { name: String(s.name || 'Character sheet.pdf'), size: Number(s.size) || 0, pages: Number(s.pages) || 1, fields, map, notesPages: s.notesPages !== false };
+}
+function sheetSources(rs) {
+  const out = SHEET_BASE_SOURCES.map(([v, l]) => ({ v, l }));
+  const stats = [];
+  (rs.abilities || []).forEach(a => a.abbr && stats.push(a.abbr));
+  characters.filter(c => c.ruleSet === rs.name).forEach(c => (c.stats || []).forEach(s => s.name && stats.push(s.name)));
+  [...new Set(stats.map(s => s.toUpperCase()))].forEach(s => { out.push({ v: 'stat:' + s, l: s + ': value' }); out.push({ v: 'mod:' + s, l: s + ': modifier' }); });
+  const res = [];
+  (rs.resources || []).forEach(r => r.name && res.push(r.name));
+  characters.filter(c => c.ruleSet === rs.name).forEach(c => (c.resources || []).forEach(r => r.name && res.push(r.name)));
+  [...new Set(res)].forEach(r => { out.push({ v: 'rescur:' + r, l: r + ': current' }); out.push({ v: 'resmax:' + r, l: r + ': max' }); });
+  out.push({ v: 'ai', l: '✦ Assistant fills from notes' });
+  return out;
+}
+function sheetValue(tok, c, rs) {
+  const [k, ...rest] = String(tok).split(':'), arg = rest.join(':').toLowerCase();
+  const stat = () => (c.stats || []).find(s => String(s.name || '').toLowerCase() === arg) || {};
+  const res = () => (c.resources || []).find(r => String(r.name || '').toLowerCase() === arg) || {};
+  switch (k) {
+    case 'name': return c.name; case 'race': return c.race; case 'cls': return c.cls; case 'level': return c.level;
+    case 'hp': return c.hp; case 'maxhp': return c.maxhp; case 'hpboth': return c.hp + ' / ' + c.maxhp;
+    case 'conditions': return (c.conditions || []).join(', ');
+    case 'notes': return pdfCleanMD(c.notes || '').replace(/\u0001/g, '\n').split('\n')
+      .filter(l => !/^\s*\|?\s*:?-{2,}[\s|:-]*$/.test(l))
+      .map(l => pdfStripInline(l.replace(/^\s*#{1,6}\s+/, '').replace(/^\s*>\s?/, '').replace(/^\s*\|(.*?)\|?\s*$/, (m, x) => x.split('|').map(y => y.trim()).join('  '))))
+      .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    case 'rules': return rs.name;
+    case 'date': return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    case 'stat': return stat().val; case 'mod': return stat().mod;
+    case 'rescur': return res().cur; case 'resmax': return res().max;
+  }
+  return '';
+}
+// First guess from the box names alone (works offline)
+function sheetAutoMatch(rs, fields) {
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const map = {}, srcs = sheetSources(rs).filter(s => s.v !== 'ai');
+  const syn = { name: ['name', 'charactername', 'charname', 'playercharacter', 'pcname'], race: ['race', 'kin', 'ancestry', 'species', 'heritage', 'lineage'],
+    cls: ['class', 'profession', 'career', 'calling', 'archetype'], level: ['level', 'lvl', 'classlevel'],
+    conditions: ['conditions', 'condition', 'status'], notes: ['notes', 'backstory', 'background', 'charnotes'] };
+  const hpN = [norm(rs.hp_name), norm(rs.hp_abbr), 'hp', 'hitpoints'].filter(Boolean);
+  fields.forEach(f => {
+    if (f.t !== 'text') return;
+    const n = norm(f.n);
+    for (const [tok, names] of Object.entries(syn)) if (names.includes(n)) { map[f.n] = tok; return; }
+    if (hpN.some(h => n === h || n === h + 'current' || n === 'current' + h)) { map[f.n] = 'hp'; return; }
+    if (hpN.some(h => n === 'max' + h || n === h + 'max' || n === h + 'maximum')) { map[f.n] = 'maxhp'; return; }
+    for (const s of srcs) {
+      if (s.v.startsWith('stat:') && n === norm(s.v.slice(5))) { map[f.n] = s.v; return; }
+      if (s.v.startsWith('mod:') && (n === norm(s.v.slice(4)) + 'mod' || n === norm(s.v.slice(4)) + 'modifier')) { map[f.n] = s.v; return; }
+      if (s.v.startsWith('rescur:') && (n === norm(s.v.slice(7)) || n === norm(s.v.slice(7)) + 'current')) { map[f.n] = s.v; return; }
+      if (s.v.startsWith('resmax:') && (n === norm(s.v.slice(7)) + 'max' || n === 'max' + norm(s.v.slice(7)))) { map[f.n] = s.v; return; }
+    }
+    // full ability names, e.g. a box called "Strength" for STR
+    const ab = (rs.abilities || []).find(a => norm(a.name) === n);
+    if (ab) map[f.n] = 'stat:' + ab.abbr.toUpperCase();
+  });
+  return map;
+}
+const sheetDbPut = (id, data) => aiDbOp('readwrite', st => st.put({ id, data }), 'sheets');
+const sheetDbGet = async id => { try { const r = await aiDbOp('readonly', st => st.get(id), 'sheets'); return r && r.data; } catch (e) { return null; } };
+const sheetDbDel = id => aiDbOp('readwrite', st => st.delete(id), 'sheets').catch(() => {});
+
+async function sheetUpload(rsId, input) {
+  const file = input.files[0]; input.value = '';
+  const rs = ruleSets.find(r => r.id === rsId); if (!file || !rs) return;
+  if (!window.PDFLib) { toast('⚠ Reading a character sheet needs an internet connection to load the PDF library', true); return; }
+  try {
+    const data = await file.arrayBuffer();
+    const pdf = await PDFLib.PDFDocument.load(data, { ignoreEncryption: true });
+    // instanceof, not constructor names: the minified library renames its classes
+    const kinds = [[PDFLib.PDFTextField, 'text'], [PDFLib.PDFCheckBox, 'check'], [PDFLib.PDFDropdown, 'choice'], [PDFLib.PDFOptionList, 'choice'], [PDFLib.PDFRadioGroup, 'radio']];
+    const fields = pdf.getForm().getFields().map(f => {
+      const k = kinds.find(([C]) => f instanceof C), t = k && k[1]; if (!t) return null;
+      let o = []; try { if (t === 'choice' || t === 'radio') o = f.getOptions(); } catch (e) {}
+      return { n: f.getName(), t, o };
+    }).filter(Boolean);
+    await sheetDbPut(rs.id, data);
+    rs.sheet = normSheet({ name: file.name, size: file.size, pages: pdf.getPageCount(), fields, map: sheetAutoMatch(rs, fields) });
+    rs.updatedAt = Date.now(); scheduleSave(); renderRulesTab();
+    const n = Object.keys(rs.sheet.map).length;
+    toast(fields.length ? `✦ Sheet added: ${fields.length} fillable boxes, ${n} matched by name` : '⚠ This sheet has no fillable boxes, so there is nothing to fill in', !fields.length);
+  } catch (e) { toast('⚠ Could not read that PDF: ' + (e.message || e), true); }
+}
+async function sheetRemove(rsId) {
+  const rs = ruleSets.find(r => r.id === rsId); if (!rs || !rs.sheet) return;
+  if (!confirm(`Remove the character sheet “${rs.sheet.name}” from ${rs.name}? Printing goes back to The Chronicles sheet.`)) return;
+  rs.sheet = null; await sheetDbDel(rs.id); scheduleSave(); renderRulesTab(); toast('Character sheet removed');
+}
+function sheetSetMatch(rsId, field, val) {
+  const rs = ruleSets.find(r => r.id === rsId); if (!rs || !rs.sheet) return;
+  if (val) rs.sheet.map[field] = val; else delete rs.sheet.map[field];
+  scheduleSave();
+  const c = document.getElementById('sheet-count'); if (c) c.textContent = sheetCountText(rs.sheet);
+}
+function sheetToggleNotes(rsId, on) { const rs = ruleSets.find(r => r.id === rsId); if (rs && rs.sheet) { rs.sheet.notesPages = on; scheduleSave(); } }
+function sheetCountText(s) { const n = s.fields.filter(f => s.map[f.n]).length; return `${n} of ${s.fields.length} boxes matched`; }
+let _sheetMatching = false;
+async function sheetAiMatch(rsId) {
+  const rs = ruleSets.find(r => r.id === rsId); if (!rs || !rs.sheet || _sheetMatching) return;
+  const why = aiNotReady(); if (why) { toast('⚠ ' + why.replace('in the Assistant settings', 'on the Assistant tab'), true); return; }
+  const st = document.getElementById('sheet-status');
+  _sheetMatching = true; if (st) st.textContent = 'The Assistant is matching the boxes… this takes a moment.';
+  const srcs = sheetSources(rs);
+  const schema = { type: 'object', properties: { matches: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, source: { type: 'string' } }, required: ['field', 'source'], additionalProperties: false } } }, required: ['matches'], additionalProperties: false };
+  const system = 'You map the fillable boxes of a tabletop RPG character sheet PDF to the data a campaign tool keeps for a character. Box names are often abbreviated or numbered; use the name, the box type and the order to decide. Use a data source only when the box clearly holds that value. Use "ai" for boxes that hold character-specific details the tool keeps only in free-form notes (skills, weapons, gear, abilities, spells, appearance, money). Leave out boxes that should stay blank (player name, GM-only, page decorations, anything you are unsure of).';
+  const prompt = () => `Game: ${rs.name}\n\nData sources (use the value before the tab):\n${srcs.map(s => s.v + '\t' + s.l).join('\n')}\n\nSheet boxes (name | type | options):\n${rs.sheet.fields.map(f => f.n + ' | ' + f.t + (f.o.length ? ' | ' + f.o.slice(0, 12).join(', ') : '')).join('\n')}\n\nReturn a match for each box that should be filled.`;
+  try {
+    const text = await AI[aiProvider()].structured(system, prompt, schema, 16000, { allRules: '', whole: [], skipped: [] });
+    const obj = JSON.parse(text), ok = new Set(srcs.map(s => s.v)), names = new Set(rs.sheet.fields.map(f => f.n));
+    let n = 0;
+    (obj.matches || []).forEach(m => { if (names.has(m.field) && ok.has(m.source)) { rs.sheet.map[m.field] = m.source; n++; } });
+    scheduleSave(); renderRulesTab();
+    toast(`✦ The Assistant matched ${n} boxes. Check them under Matches.`);
+  } catch (e) { const s2 = document.getElementById('sheet-status'); if (s2) s2.textContent = '⚠ ' + (e.message || e); }
+  finally { _sheetMatching = false; }
+}
+function sheetCardHTML(v) {
+  const s = v.sheet;
+  const upload = `<label class="btn btn-ghost" style="display:inline-block;cursor:pointer">${s ? '↻ Replace sheet' : '📄 Upload a character sheet PDF'}<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="sheetUpload(${v.id}, this)"/></label>`;
+  if (!s) return `<div class="card"><div class="section-title">Character Sheet</div>
+    <div class="ai-note" style="margin-top:0">Upload this game's own character sheet (a fillable PDF). When you export a ${esc(v.name)} character to PDF, The Chronicles fills it in for you. The file stays on this device.</div>
+    <div style="margin-top:.6rem">${upload}</div></div>`;
+  const opts = sheetSources(v), sel = f => `<select onchange="sheetSetMatch(${v.id}, this.dataset.f, this.value)" data-f="${esc(f.n)}"><option value="">— leave blank —</option>${opts.map(o => `<option value="${esc(o.v)}"${s.map[f.n] === o.v ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}${s.map[f.n] && !opts.some(o => o.v === s.map[f.n]) ? `<option selected value="${esc(s.map[f.n])}">${esc(s.map[f.n])}</option>` : ''}</select>`;
+  const tl = { text: 'text', check: 'checkbox', choice: 'list', radio: 'choice' };
+  return `<div class="card"><div class="section-title">Character Sheet</div>
+    <div class="sheet-file">📄 <b>${esc(s.name)}</b> · ${s.pages} page${s.pages !== 1 ? 's' : ''} · ${s.fields.length} fillable boxes · <span id="sheet-count">${sheetCountText(s)}</span></div>
+    ${s.fields.length ? '' : '<div class="ai-note">This PDF has no fillable boxes, so there is nothing to fill. Publishers often offer a fillable version of their sheet; upload that instead.</div>'}
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+      ${s.fields.length ? `<button class="btn btn-primary" onclick="sheetAiMatch(${v.id})">✦ Match boxes with the Assistant</button>` : ''}
+      ${s.fields.length ? `<button class="btn btn-ghost" onclick="sheetTestPrint(${v.id})">🖨 Test print</button>` : ''}
+      ${upload}
+      <button class="btn btn-danger" onclick="sheetRemove(${v.id})">✕ Remove</button>
+    </div>
+    <div class="ai-note" id="sheet-status"></div>
+    <label class="sheet-opt"><input type="checkbox" ${s.notesPages ? 'checked' : ''} onchange="sheetToggleNotes(${v.id}, this.checked)"/> Add The Chronicles notes pages after the sheet</label>
+    ${s.fields.length ? `<details class="sheet-matches"><summary>Matches</summary>
+      <div class="ai-note">Pick what goes in each box. “Assistant fills from notes” boxes (skills, gear, weapons…) are filled at export time by the Assistant from the character's notes.</div>
+      <table class="rs-table sheet-table"><tbody>${s.fields.map(f => `<tr><td><span class="sheet-fname">${esc(f.n)}</span> <em>${tl[f.t] || f.t}</em></td><td>${sel(f)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+  </div>`;
+}
+function sheetTestPrint(rsId) {
+  const rs = ruleSets.find(r => r.id === rsId); if (!rs) return;
+  const c = characters.find(x => x.ruleSet === rs.name) || null;
+  const test = c || { id: -1, name: 'Test Character', race: 'Human', cls: 'Adventurer', level: '1', hp: 10, maxhp: 12, ruleSet: rs.name,
+    stats: (rs.abilities || []).map(a => ({ name: a.abbr, val: String(a.default_value || 10), mod: '' })),
+    resources: (rs.resources || []).map(r => ({ name: r.name, cur: r.default_max, max: r.default_max })), conditions: [], notes: '' };
+  if (!c) toast('No ' + rs.name + ' character yet, so this uses a made-up test character');
+  exportPDF({ chars: [test], journal: false, sheets: true });
+}
+// Ask the Assistant for the boxes marked "ai", using the character's notes
+async function sheetAiValues(rs, c) {
+  const fields = rs.sheet.fields.filter(f => rs.sheet.map[f.n] === 'ai');
+  if (!fields.length || aiNotReady()) return {};
+  const schema = { type: 'object', properties: { values: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, value: { type: 'string' } }, required: ['field', 'value'], additionalProperties: false } } }, required: ['values'], additionalProperties: false };
+  const system = 'You fill in boxes on a tabletop RPG character sheet from the character data you are given. Use only information in the data; leave out boxes the data says nothing about. Keep values short enough for a sheet box. For checkbox boxes answer "yes" or "no". For list or choice boxes answer with one of the listed options.';
+  const data = { name: c.name, race: c.race, class: c.cls, level: c.level, hp: c.hp + '/' + c.maxhp, stats: c.stats, resources: c.resources, conditions: c.conditions, notes: c.notes };
+  const prompt = () => `Game: ${rs.name}\n\nCharacter data:\n${JSON.stringify(data, null, 1)}\n\nBoxes to fill (name | type | options):\n${fields.map(f => f.n + ' | ' + f.t + (f.o.length ? ' | ' + f.o.join(', ') : '')).join('\n')}`;
+  try {
+    const obj = JSON.parse(await AI[aiProvider()].structured(system, prompt, schema, 16000, { allRules: '', whole: [], skipped: [] }));
+    const out = {}; (obj.values || []).forEach(x => { if (x && x.field) out[x.field] = x.value; }); return out;
+  } catch (e) { toast('⚠ The Assistant could not fill the extra boxes: ' + (e.message || e), true); return {}; }
+}
+// A font size that fits the text in its box (auto size makes one giant word in multi-line boxes)
+function sheetFitSize(fld, text, font) {
+  const r = fld.acroField.getWidgets()[0].getRectangle(), w = r.width - 4, h = r.height - 3;
+  const da = String(fld.acroField.getDefaultAppearance() || '').match(/([\d.]+)\s+Tf/), cap = da && +da[1] > 0 ? +da[1] : 12;
+  if (!fld.isMultiline()) {
+    const fit = Math.min(cap, h * 0.72, w / Math.max(1, font.widthOfTextAtSize(text, 1)));
+    return Math.max(5, Math.floor(fit * 10) / 10);
+  }
+  const lines = size => String(text).split('\n').reduce((n, para) => {
+    let cur = 0, k = 1;
+    para.split(/\s+/).forEach(word => { const ww = font.widthOfTextAtSize(word + ' ', size); if (cur + ww > w && cur > 0) { k++; cur = ww; } else cur += ww; });
+    return n + k;
+  }, 0);
+  for (let size = Math.min(cap, 11); size > 5; size -= 0.5) if (lines(size) * size * 1.18 <= h) return size;
+  return 5;
+}
+// Returns PDF bytes of the filled, flattened sheet, or null when the file is missing
+async function sheetFill(rs, c, aiVals) {
+  const bytes = await sheetDbGet(rs.id); if (!bytes) return null;
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const form = pdf.getForm(), helv = await pdf.embedFont(StandardFonts.Helvetica);
+  const yes = v => /^(x|y|yes|true|1|on|checked|trained|✓)$/i.test(String(v || '').trim());
+  for (const f of rs.sheet.fields) {
+    const tok = rs.sheet.map[f.n]; if (!tok) continue;
+    let v = tok === 'ai' ? aiVals[f.n] : sheetValue(tok, c, rs);
+    if (v == null || v === '') continue;
+    v = pdfSafe(String(v));
+    try {
+      const fld = form.getField(f.n);
+      if (f.t === 'text') {
+        if (String(v).includes('\n')) { try { fld.enableMultiline(); } catch (e) {} }
+        fld.setText(v);
+        try { fld.setFontSize(sheetFitSize(fld, v, helv)); } catch (e) {}
+      }
+      else if (f.t === 'check') { yes(v) ? fld.check() : fld.uncheck(); }
+      else if (f.t === 'choice' || f.t === 'radio') { const o = fld.getOptions().find(x => x.toLowerCase() === String(v).toLowerCase()); if (o) fld.select(o); }
+    } catch (e) { console.warn('sheet field', f.n, e); }
+  }
+  try { form.updateFieldAppearances(helv); } catch (e) {}
+  try { form.flatten(); } catch (e) { console.warn('sheet flatten', e); }
+  // flatten leaves the pages pointing at the boxes it deleted; drop those dangling references
+  pdf.getPages().forEach(pg => {
+    const a = pg.node.Annots(); if (!a) return;
+    for (let i = a.size() - 1; i >= 0; i--) { const r = a.get(i); if (r instanceof PDFLib.PDFRef && !pdf.context.lookup(r)) a.remove(i); }
+    if (!a.size()) pg.node.delete(PDFLib.PDFName.of('Annots'));
+  });
+  return await pdf.save();
+}
+
 // ── House rules (homebrew) for a rule set ──
 let hbEditing = null;   // { rs, id } while the form edits an existing house rule
 function hbPanelTitles(v) { return [...new Set(gmPanels(v).filter(p => !p.house).map(p => p.title))]; }
@@ -3712,6 +4039,7 @@ function normalizeRuleSet(o) {
     monster_stats: arr(o.monster_stats, a => ({ name: str(a.name), abbr: str(a.abbr), description: str(a.description) })).filter(a => a.name),
     quick_reference: str(o.quick_reference),
     // The GM's house rules for this game: { id, name, text, panel (GM screen panel title, '' = House Rules), replaces (official rule name or '') }
+    sheet: normSheet(o.sheet),
     homebrew: arr(o.homebrew, h => ({ id: Number(h.id) || newId(), name: str(h.name) || 'House rule', text: str(h.text), panel: str(h.panel), replaces: str(h.replaces), updatedAt: Number(h.updatedAt) || Date.now() }))
   };
 }
@@ -3741,6 +4069,8 @@ async function generateRuleSet() {
     // Generating a game again keeps the GM's house rules from the earlier version
     const prev = [...ruleSets].reverse().find(x => x.name.trim().toLowerCase() === rs.name.trim().toLowerCase() && (x.homebrew || []).length);
     if (prev) rs.homebrew = prev.homebrew.map(h => ({ ...h, id: newId() }));
+    const prevSheet = [...ruleSets].reverse().find(x => x.name.trim().toLowerCase() === rs.name.trim().toLowerCase() && x.sheet);
+    if (prevSheet) { const b = await sheetDbGet(prevSheet.id); if (b) { await sheetDbPut(rs.id, b).catch(() => {}); rs.sheet = normSheet(prevSheet.sheet); } }
     ruleSets.push(rs);
     scheduleSave();
     setRules(String(rs.id));
@@ -4184,17 +4514,19 @@ function aiDb() {
   if (_aiDb) return _aiDb;
   _aiDb = new Promise((resolve, reject) => {
     if (!window.indexedDB) return reject(new Error('This browser has no IndexedDB storage'));
-    const req = indexedDB.open('Chronicles_files', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('rulesPdfs', { keyPath: 'id' });
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const req = indexedDB.open('Chronicles_files', 2);
+    req.onupgradeneeded = () => ['rulesPdfs', 'sheets'].forEach(n => { if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n, { keyPath: 'id' }); });
+    req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); _aiDb = null; }; resolve(db); };
+    req.onerror = () => { _aiDb = null; reject(req.error); };
+    req.onblocked = () => toast('⚠ Close other tabs of The Chronicles so it can update its file storage', true);
   });
   return _aiDb;
 }
-async function aiDbOp(mode, fn) {
+async function aiDbOp(mode, fn, store) {
+  store = store || 'rulesPdfs';
   const db = await aiDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('rulesPdfs', mode), st = tx.objectStore('rulesPdfs');
+    const tx = db.transaction(store, mode), st = tx.objectStore(store);
     const r = fn(st);
     tx.oncomplete = () => resolve(r && r.result);
     tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('Storage aborted'));
@@ -4450,8 +4782,8 @@ const AI = {
     results: (calls, outs) => [{ role: 'user', content: calls.map((c, i) => outs[i].err
       ? { type: 'tool_result', tool_use_id: c.id, content: outs[i].err, is_error: true }
       : { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(outs[i].out) }) }],
-    async structured(system, makePrompt, schema, maxTokens) {
-      const m = aiRulesMaterial('claude');
+    async structured(system, makePrompt, schema, maxTokens, mat) {
+      const m = mat || aiRulesMaterial('claude');
       const body = { model: aiModelId(), max_tokens: maxTokens,
         output_config: { effort: 'medium', format: { type: 'json_schema', schema } }, system,
         messages: [{ role: 'user', content: [
@@ -4482,8 +4814,8 @@ const AI = {
     // The model's turn goes back exactly as received (it carries thought signatures); results follow in one user turn
     results: (calls, outs) => [{ role: 'user', parts: calls.map((c, i) => ({ functionResponse: {
       name: c.name, ...(c.gid ? { id: c.gid } : {}), response: outs[i].err ? { error: outs[i].err } : { result: outs[i].out } } })) }],
-    async structured(system, makePrompt, schema, maxTokens) {
-      const m = aiRulesMaterial('gemini');
+    async structured(system, makePrompt, schema, maxTokens, mat) {
+      const m = mat || aiRulesMaterial('gemini');
       const body = {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [...m.whole.flatMap(p => [{ text: `Attached PDF: ${p.name}` }, { inlineData: { mimeType: 'application/pdf', data: aiB64(p) } }]), { text: makePrompt(m) }] }],
@@ -4519,8 +4851,8 @@ const AI = {
         stop: calls.length ? 'tool' : data.done_reason === 'length' ? 'max' : 'end', reason: data.done_reason };
     },
     results: (calls, outs) => calls.map((c, i) => ({ role: 'tool', tool_name: c.name, content: outs[i].err ? 'Error: ' + outs[i].err : JSON.stringify(outs[i].out) })),
-    async structured(system, makePrompt, schema) {
-      const prompt = makePrompt(aiRulesMaterial('ollama'));
+    async structured(system, makePrompt, schema, maxTokens, mat) {
+      const prompt = makePrompt(mat || aiRulesMaterial('ollama'));
       const data = await aiOllama({ model: aiModelId(), stream: false, format: schema,
         messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
         options: { num_ctx: aiOllamaCtx(system.length + prompt.length, 16384) } });
