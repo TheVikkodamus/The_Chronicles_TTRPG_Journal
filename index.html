@@ -514,6 +514,26 @@ button.gm-cite{cursor:pointer;} button.gm-cite:hover{color:var(--gold-light);bor
 .sheet-opt input{width:auto;}
 .sheet-matches{margin-top:.8rem;}
 .sheet-matches summary{cursor:pointer;font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);}
+.import-head{font-size:1.05rem;margin-bottom:.5rem;}
+.import-stats{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin-bottom:.4rem;font-family:'Cinzel',serif;font-size:.85rem;}
+.import-stats em{font-style:normal;color:var(--gold-dim);font-size:.7rem;letter-spacing:.08em;}
+.import-line{margin-bottom:.3rem;color:var(--text-soft);}
+.import-notes{margin-top:.5rem;} .import-notes summary{cursor:pointer;color:var(--gold);font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;}
+.import-notes .entry-body{margin-top:.5rem;max-height:420px;overflow:auto;}
+.sheet-tools{display:flex;gap:.5rem;margin:.6rem 0;flex-wrap:wrap;}
+.sheet-tools input{flex:1;min-width:160px;} .sheet-tools select{width:auto;}
+.sheet-pages{display:flex;gap:.4rem;margin-bottom:.5rem;} .sheet-pages .btn.on{border-color:var(--gold);color:var(--gold-light);}
+.sheet-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.8rem;align-items:start;}
+@media (max-width:800px){.sheet-split{grid-template-columns:1fr;}}
+.sheet-preview{position:relative;max-height:75vh;overflow:auto;border:1px solid var(--line);background:#fff;}
+.sheet-preview canvas{display:block;}
+.sheet-boxes{position:absolute;inset:0;}
+.sheet-box{position:absolute;border:1.5px solid rgba(200,60,60,.85);background:rgba(255,80,80,.12);cursor:pointer;border-radius:2px;}
+.sheet-box.set{border-color:rgba(30,150,70,.9);background:rgba(40,190,90,.18);}
+.sheet-box.hl,.sheet-box:hover{border-color:#1e6bff;background:rgba(30,107,255,.35);box-shadow:0 0 0 2px rgba(30,107,255,.5);z-index:2;}
+.sheet-list{max-height:75vh;overflow:auto;}
+.sheet-table tr.hl td{background:rgba(var(--gold-rgb),.18);}
+.sheet-flabel{font-weight:600;}
 .sheet-table select{font-size:.85rem;padding:.25rem .4rem;}
 .sheet-fname{font-family:monospace;font-size:.82rem;}
 .hb-item{border:1px solid var(--line);border-left:3px solid #6a8a3a;border-radius:2px;padding:.55rem .7rem;margin-top:.5rem;background:var(--panel-light);}
@@ -793,9 +813,12 @@ body:not(.light-mode) .init-lastact{color:#b9aee6;}
 
 <!-- ══ CHARACTERS ══ -->
 <div class="tab-panel active" id="tab-characters">
+  <div class="ai-note" id="import-status" style="display:none;margin:0 0 .8rem"></div>
+  <div class="card" id="import-review" style="display:none"></div>
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem">
       <div class="section-title" style="margin:0;flex:1" id="char-form-title">Add Character</div>
+      <label class="mod-toggle-btn" style="cursor:pointer" title="Upload a filled-in character sheet PDF and the Assistant turns it into a character">📄 Import from sheet<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="importSheet(this)"/></label>
       <button class="mod-toggle-btn" id="mod-toggle-btn" onclick="toggleMods()" title="Show or hide modifier fields">
         ◈ Modifiers: <span id="mod-toggle-label">On</span>
       </button>
@@ -3518,10 +3541,16 @@ const SHEET_BASE_SOURCES = [
 ];
 function normSheet(s) {
   if (!s || typeof s !== 'object') return null;
-  const fields = (Array.isArray(s.fields) ? s.fields : []).filter(f => f && f.n).map(f => ({ n: String(f.n), t: String(f.t || 'text'), o: Array.isArray(f.o) ? f.o.map(String) : [] }));
+  const fields = (Array.isArray(s.fields) ? s.fields : []).filter(f => f && f.n).map(f => {
+    const o = { n: String(f.n), t: String(f.t || 'text'), o: Array.isArray(f.o) ? f.o.map(String) : [] };
+    if (Array.isArray(f.r) && f.r.length === 4) { o.r = f.r.map(Number); o.p = Number(f.p) || 0; }
+    if (f.l) o.l = String(f.l);
+    return o;
+  });
   const map = {};
   Object.entries(s.map && typeof s.map === 'object' ? s.map : {}).forEach(([k, v]) => { if (v) map[String(k)] = String(v); });
-  return { name: String(s.name || 'Character sheet.pdf'), size: Number(s.size) || 0, pages: Number(s.pages) || 1, fields, map, notesPages: s.notesPages !== false };
+  const pageSizes = (Array.isArray(s.pageSizes) ? s.pageSizes : []).map(p => ({ w: Number(p && p.w) || 612, h: Number(p && p.h) || 792 }));
+  return { name: String(s.name || 'Character sheet.pdf'), size: Number(s.size) || 0, pages: Number(s.pages) || 1, fields, map, notesPages: s.notesPages !== false, pageSizes, laidOut: !!s.laidOut && pageSizes.length > 0 };
 }
 function sheetSources(rs) {
   const out = SHEET_BASE_SOURCES.map(([v, l]) => ({ v, l }));
@@ -3533,10 +3562,15 @@ function sheetSources(rs) {
   (rs.resources || []).forEach(r => r.name && res.push(r.name));
   characters.filter(c => c.ruleSet === rs.name).forEach(c => (c.resources || []).forEach(r => r.name && res.push(r.name)));
   [...new Set(res)].forEach(r => { out.push({ v: 'rescur:' + r, l: r + ': current' }); out.push({ v: 'resmax:' + r, l: r + ': max' }); });
+  (rs.conditions || []).forEach(c => c.name && out.push({ v: 'cond:' + c.name, l: 'Tick if ' + c.name }));
   out.push({ v: 'ai', l: '✦ Assistant fills from notes' });
   return out;
 }
 function sheetValue(tok, c, rs) {
+  let m;
+  if ((m = String(tok).match(/^pip:(hp|maxhp):(\d+)$/))) return (+(m[1] === 'hp' ? c.hp : c.maxhp) || 0) >= +m[2] ? 'yes' : 'no';
+  if ((m = String(tok).match(/^pip:(res|resmax):(.+):(\d+)$/))) { const r = (c.resources || []).find(x => String(x.name || '').toLowerCase() === m[2].toLowerCase()) || {}; return (+(m[1] === 'res' ? r.cur : r.max) || 0) >= +m[3] ? 'yes' : 'no'; }
+  if ((m = String(tok).match(/^cond:(.+)$/))) return (c.conditions || []).some(x => String(x).toLowerCase() === m[1].toLowerCase()) ? 'yes' : 'no';
   const [k, ...rest] = String(tok).split(':'), arg = rest.join(':').toLowerCase();
   const stat = () => (c.stats || []).find(s => String(s.name || '').toLowerCase() === arg) || {};
   const res = () => (c.resources || []).find(r => String(r.name || '').toLowerCase() === arg) || {};
@@ -3563,23 +3597,34 @@ function sheetAutoMatch(rs, fields) {
     cls: ['class', 'profession', 'career', 'calling', 'archetype'], level: ['level', 'lvl', 'classlevel'],
     conditions: ['conditions', 'condition', 'status'], notes: ['notes', 'backstory', 'background', 'charnotes'] };
   const hpN = [norm(rs.hp_name), norm(rs.hp_abbr), 'hp', 'hitpoints'].filter(Boolean);
+  const conds = (rs.conditions || []).map(c => c.name).filter(Boolean);
   fields.forEach(f => {
+    if (f.t === 'check') {
+      const cn = conds.find(c => norm(c) === norm(f.l) || norm(c) === norm(f.n));
+      if (cn) map[f.n] = 'cond:' + cn;
+      return;
+    }
     if (f.t !== 'text') return;
-    const n = norm(f.n);
-    for (const [tok, names] of Object.entries(syn)) if (names.includes(n)) { map[f.n] = tok; return; }
-    if (hpN.some(h => n === h || n === h + 'current' || n === 'current' + h)) { map[f.n] = 'hp'; return; }
-    if (hpN.some(h => n === 'max' + h || n === h + 'max' || n === h + 'maximum')) { map[f.n] = 'maxhp'; return; }
+    for (const n of [norm(f.n), norm(f.l)].filter(Boolean)) { const tok = sheetMatchOne(n, syn, hpN, srcs, rs, norm); if (tok) { map[f.n] = tok; return; } }
+  });
+  return map;
+}
+function sheetMatchOne(n, syn, hpN, srcs, rs, norm) {
+  {
+    for (const [tok, names] of Object.entries(syn)) if (names.includes(n)) return tok;
+    if (hpN.some(h => n === h || n === h + 'current' || n === 'current' + h)) return 'hp';
+    if (hpN.some(h => n === 'max' + h || n === h + 'max' || n === h + 'maximum')) return 'maxhp';
     for (const s of srcs) {
-      if (s.v.startsWith('stat:') && n === norm(s.v.slice(5))) { map[f.n] = s.v; return; }
-      if (s.v.startsWith('mod:') && (n === norm(s.v.slice(4)) + 'mod' || n === norm(s.v.slice(4)) + 'modifier')) { map[f.n] = s.v; return; }
-      if (s.v.startsWith('rescur:') && (n === norm(s.v.slice(7)) || n === norm(s.v.slice(7)) + 'current')) { map[f.n] = s.v; return; }
-      if (s.v.startsWith('resmax:') && (n === norm(s.v.slice(7)) + 'max' || n === 'max' + norm(s.v.slice(7)))) { map[f.n] = s.v; return; }
+      if (s.v.startsWith('stat:') && n === norm(s.v.slice(5))) return s.v;
+      if (s.v.startsWith('mod:') && (n === norm(s.v.slice(4)) + 'mod' || n === norm(s.v.slice(4)) + 'modifier')) return s.v;
+      if (s.v.startsWith('rescur:') && (n === norm(s.v.slice(7)) || n === norm(s.v.slice(7)) + 'current')) return s.v;
+      if (s.v.startsWith('resmax:') && (n === norm(s.v.slice(7)) + 'max' || n === 'max' + norm(s.v.slice(7)))) return s.v;
     }
     // full ability names, e.g. a box called "Strength" for STR
     const ab = (rs.abilities || []).find(a => norm(a.name) === n);
-    if (ab) map[f.n] = 'stat:' + ab.abbr.toUpperCase();
-  });
-  return map;
+    if (ab) return 'stat:' + ab.abbr.toUpperCase();
+    return '';
+  }
 }
 const sheetDbPut = (id, data) => aiDbOp('readwrite', st => st.put({ id, data }), 'sheets');
 const sheetDbGet = async id => { try { const r = await aiDbOp('readonly', st => st.get(id), 'sheets'); return r && r.data; } catch (e) { return null; } };
@@ -3600,7 +3645,9 @@ async function sheetUpload(rsId, input) {
       return { n: f.getName(), t, o };
     }).filter(Boolean);
     await sheetDbPut(rs.id, data);
-    rs.sheet = normSheet({ name: file.name, size: file.size, pages: pdf.getPageCount(), fields, map: sheetAutoMatch(rs, fields) });
+    rs.sheet = normSheet({ name: file.name, size: file.size, pages: pdf.getPageCount(), fields, map: {} });
+    try { await sheetAddLayout(rs, data); } catch (e) { console.warn('sheet layout', e); }   // needs the PDF reader; retried later if offline
+    rs.sheet.map = sheetAutoMatch(rs, rs.sheet.fields);
     rs.updatedAt = Date.now(); scheduleSave(); renderRulesTab();
     const n = Object.keys(rs.sheet.map).length;
     toast(fields.length ? `✦ Sheet added: ${fields.length} fillable boxes, ${n} matched by name` : '⚠ This sheet has no fillable boxes, so there is nothing to fill in', !fields.length);
@@ -3616,6 +3663,8 @@ function sheetSetMatch(rsId, field, val) {
   if (val) rs.sheet.map[field] = val; else delete rs.sheet.map[field];
   scheduleSave();
   const c = document.getElementById('sheet-count'); if (c) c.textContent = sheetCountText(rs.sheet);
+  const i = rs.sheet.fields.findIndex(f => f.n === field), bx = document.querySelector(`.sheet-box[data-i="${i}"]`);
+  if (bx) bx.classList.toggle('set', !!val);
 }
 function sheetToggleNotes(rsId, on) { const rs = ruleSets.find(r => r.id === rsId); if (rs && rs.sheet) { rs.sheet.notesPages = on; scheduleSave(); } }
 function sheetCountText(s) { const n = s.fields.filter(f => s.map[f.n]).length; return `${n} of ${s.fields.length} boxes matched`; }
@@ -3627,25 +3676,30 @@ async function sheetAiMatch(rsId) {
   _sheetMatching = true; if (st) st.textContent = 'The Assistant is matching the boxes… this takes a moment.';
   const srcs = sheetSources(rs);
   const schema = { type: 'object', properties: { matches: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, source: { type: 'string' } }, required: ['field', 'source'], additionalProperties: false } } }, required: ['matches'], additionalProperties: false };
-  const system = 'You map the fillable boxes of a tabletop RPG character sheet PDF to the data a campaign tool keeps for a character. Box names are often abbreviated or numbered; use the name, the box type and the order to decide. Use a data source only when the box clearly holds that value. Use "ai" for boxes that hold character-specific details the tool keeps only in free-form notes (skills, weapons, gear, abilities, spells, appearance, money). Leave out boxes that should stay blank (player name, GM-only, page decorations, anything you are unsure of).';
-  const prompt = () => `Game: ${rs.name}\n\nData sources (use the value before the tab):\n${srcs.map(s => s.v + '\t' + s.l).join('\n')}\n\nSheet boxes (name | type | options):\n${rs.sheet.fields.map(f => f.n + ' | ' + f.t + (f.o.length ? ' | ' + f.o.slice(0, 12).join(', ') : '')).join('\n')}\n\nReturn a match for each box that should be filled.`;
+  const system = 'You map the fillable boxes of a tabletop RPG character sheet PDF to the data a campaign tool keeps for a character. Box names are often generic (Text_12, Checkbox_7), so rely on the printed label found next to each box and on its position (x and y in points from the top-left of the page; boxes in one row share y, boxes in one column share x). Use a data source only when the box clearly holds that value. Rows of tick boxes that track a number (hit points, willpower) use "pip:hp:N", "pip:maxhp:N", "pip:res:<resource name>:N" or "pip:resmax:<resource name>:N", numbering the boxes 1, 2, 3... in reading order; pick current or max from how the game uses the row. A tick box for a condition uses "cond:<condition name>". Use "ai" for boxes that hold character-specific details the tool keeps only in free-form notes (skills, weapons, gear, abilities, spells, appearance, money). Leave out boxes that should stay blank (player name, GM-only, page decorations, anything you are unsure of).';
+  const ph = p => ((rs.sheet.pageSizes || [])[p] || { h: 792 }).h;
+  const prompt = () => `Game: ${rs.name}\n\nData sources (use the value before the tab):\n${srcs.map(s => s.v + '\t' + s.l).join('\n')}\n\nSheet boxes (name | type | printed label nearby | page, x, y, width, height | options):\n${rs.sheet.fields.map(f => [f.n, f.t, f.l ? '"' + f.l + '"' : '(no label)', f.r ? `p${(f.p || 0) + 1} x${Math.round(f.r[0])} y${Math.round(ph(f.p || 0) - f.r[3])} w${Math.round(f.r[2] - f.r[0])} h${Math.round(f.r[3] - f.r[1])}` : '', f.o.slice(0, 12).join(', ')].filter(Boolean).join(' | ')).join('\n')}\n\nReturn a match for each box that should be filled.`;
   try {
     const text = await AI[aiProvider()].structured(system, prompt, schema, 16000, { allRules: '', whole: [], skipped: [] });
-    const obj = JSON.parse(text), ok = new Set(srcs.map(s => s.v)), names = new Set(rs.sheet.fields.map(f => f.n));
+    const obj = JSON.parse(text), names = new Set(rs.sheet.fields.map(f => f.n));
     let n = 0;
-    (obj.matches || []).forEach(m => { if (names.has(m.field) && ok.has(m.source)) { rs.sheet.map[m.field] = m.source; n++; } });
+    (obj.matches || []).forEach(m => { if (m && names.has(m.field) && sheetTokValid(String(m.source || ''), srcs)) { rs.sheet.map[m.field] = String(m.source); n++; } });
     scheduleSave(); renderRulesTab();
     toast(`✦ The Assistant matched ${n} boxes. Check them under Matches.`);
   } catch (e) { const s2 = document.getElementById('sheet-status'); if (s2) s2.textContent = '⚠ ' + (e.message || e); }
   finally { _sheetMatching = false; }
 }
+let _sheetOpen = null;
+function sheetToggleOpen(id, open) { _sheetOpen = open ? id : null; if (open) setTimeout(() => sheetRenderPreview(id, _sheetPreview.rsId === id ? _sheetPreview.page : 0), 0); }
 function sheetCardHTML(v) {
   const s = v.sheet;
+  if (s && s.fields.length && !s.laidOut) setTimeout(() => sheetEnsureLayout(v.id), 0);
+  if (s && _sheetOpen === v.id) setTimeout(() => sheetRenderPreview(v.id, _sheetPreview.rsId === v.id ? _sheetPreview.page : 0), 0);
   const upload = `<label class="btn btn-ghost" style="display:inline-block;cursor:pointer">${s ? '↻ Replace sheet' : '📄 Upload a character sheet PDF'}<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="sheetUpload(${v.id}, this)"/></label>`;
   if (!s) return `<div class="card"><div class="section-title">Character Sheet</div>
     <div class="ai-note" style="margin-top:0">Upload this game's own character sheet (a fillable PDF). When you export a ${esc(v.name)} character to PDF, The Chronicles fills it in for you. The file stays on this device.</div>
     <div style="margin-top:.6rem">${upload}</div></div>`;
-  const opts = sheetSources(v), sel = f => `<select onchange="sheetSetMatch(${v.id}, this.dataset.f, this.value)" data-f="${esc(f.n)}"><option value="">— leave blank —</option>${opts.map(o => `<option value="${esc(o.v)}"${s.map[f.n] === o.v ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}${s.map[f.n] && !opts.some(o => o.v === s.map[f.n]) ? `<option selected value="${esc(s.map[f.n])}">${esc(s.map[f.n])}</option>` : ''}</select>`;
+  const opts = sheetSources(v), sel = f => `<select onchange="sheetSetMatch(${v.id}, this.dataset.f, this.value)" data-f="${esc(f.n)}"><option value="">— leave blank —</option>${opts.map(o => `<option value="${esc(o.v)}"${s.map[f.n] === o.v ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}${s.map[f.n] && !opts.some(o => o.v === s.map[f.n]) ? `<option selected value="${esc(s.map[f.n])}">${esc(sheetSourceLabel(s.map[f.n]))}</option>` : ''}</select>`;
   const tl = { text: 'text', check: 'checkbox', choice: 'list', radio: 'choice' };
   return `<div class="card"><div class="section-title">Character Sheet</div>
     <div class="sheet-file">📄 <b>${esc(s.name)}</b> · ${s.pages} page${s.pages !== 1 ? 's' : ''} · ${s.fields.length} fillable boxes · <span id="sheet-count">${sheetCountText(s)}</span></div>
@@ -3658,9 +3712,16 @@ function sheetCardHTML(v) {
     </div>
     <div class="ai-note" id="sheet-status"></div>
     <label class="sheet-opt"><input type="checkbox" ${s.notesPages ? 'checked' : ''} onchange="sheetToggleNotes(${v.id}, this.checked)"/> Add The Chronicles notes pages after the sheet</label>
-    ${s.fields.length ? `<details class="sheet-matches"><summary>Matches</summary>
-      <div class="ai-note">Pick what goes in each box. “Assistant fills from notes” boxes (skills, gear, weapons…) are filled at export time by the Assistant from the character's notes.</div>
-      <table class="rs-table sheet-table"><tbody>${s.fields.map(f => `<tr><td><span class="sheet-fname">${esc(f.n)}</span> <em>${tl[f.t] || f.t}</em></td><td>${sel(f)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+    ${s.fields.length ? `<details class="sheet-matches"${_sheetOpen === v.id ? ' open' : ''} ontoggle="sheetToggleOpen(${v.id}, this.open)"><summary>Matches · see each box on the sheet</summary>
+      <div class="ai-note">Click a box on the sheet to find it in the list, or point at a row to see where its box is. Green boxes are matched. “Assistant fills from notes” boxes (skills, gear, weapons…) are filled at export time from the character's notes.</div>
+      ${s.laidOut ? '' : '<div class="ai-note">Reading where each box sits and what is printed next to it… (needs an internet connection the first time)</div>'}
+      <div class="sheet-tools"><input type="text" id="sheet-q" placeholder="Find a box…" oninput="sheetFilter(document.getElementById('sheet-show').value)"/>
+        <select id="sheet-show" onchange="sheetFilter(this.value)"><option value="all">All boxes</option><option value="unset">Not matched</option><option value="set">Matched</option></select></div>
+      <div id="sheet-pages" class="sheet-pages"></div>
+      <div class="sheet-split">
+        <div class="sheet-preview" id="sheet-preview"></div>
+        <div class="sheet-list"><table class="rs-table sheet-table"><tbody>${s.fields.map((f, i) => `<tr data-i="${i}" onmouseenter="sheetHoverRow(${i}, true)" onmouseleave="sheetHoverRow(${i}, false)"><td><b class="sheet-flabel">${f.l ? esc(f.l) : '<span style="opacity:.6">no label</span>'}</b><br><span class="sheet-fname">${esc(f.n)}</span> <em>${tl[f.t] || f.t}</em></td><td>${sel(f)}</td></tr>`).join('')}</tbody></table></div>
+      </div></details>` : ''}
   </div>`;
 }
 function sheetTestPrint(rsId) {
@@ -3672,6 +3733,262 @@ function sheetTestPrint(rsId) {
   if (!c) toast('No ' + rs.name + ' character yet, so this uses a made-up test character');
   exportPDF({ chars: [test], journal: false, sheets: true });
 }
+// Where each box sits and the printed words next to it, so generic names like "Text_12" make sense
+async function sheetAnalyze(bytes) {
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({ data: new Uint8Array(bytes).slice(0) }).promise;
+  const pages = [], boxes = {};
+  for (let pi = 0; pi < doc.numPages; pi++) {
+    const page = await doc.getPage(pi + 1), vp = page.getViewport({ scale: 1 });
+    const [vx0, vy0] = page.view;
+    pages.push({ w: vp.width, h: vp.height });
+    // printed words, merged into phrases on the same line
+    const items = (await page.getTextContent()).items.filter(it => it.str && it.str.trim()).map(it => {
+      const x = it.transform[4] - vx0, y = it.transform[5] - vy0, h = Math.abs(it.transform[3]) || it.height || 8;
+      return { s: it.str.trim(), x1: x, x2: x + (it.width || it.str.length * h * 0.5), y1: y - h * 0.15, y2: y + h * 0.85, h };
+    }).sort((a, b) => b.y1 - a.y1);
+    // group into lines (baselines close together), then join neighbours left to right
+    const lines = [];
+    items.forEach(it => { const ln = lines.find(l => Math.abs(l.y - it.y1) < Math.max(l.h, it.h) * 0.45); if (ln) ln.items.push(it); else lines.push({ y: it.y1, h: it.h, items: [it] }); });
+    const phrases = [];
+    lines.forEach(ln => {
+      let cur = null;
+      ln.items.sort((a, b) => a.x1 - b.x1).forEach(it => {
+        const gap = cur ? it.x1 - cur.x2 : 1e9;
+        if (cur && gap < Math.max(cur.h, it.h) * 1.2) {
+          cur.s += (gap < Math.min(cur.h, it.h) * 0.15 ? '' : ' ') + it.s;
+          cur.x2 = Math.max(cur.x2, it.x2); cur.y1 = Math.min(cur.y1, it.y1); cur.y2 = Math.max(cur.y2, it.y2); cur.h = Math.max(cur.h, it.h);
+        } else { cur = { ...it }; phrases.push(cur); }
+      });
+    });
+    for (const a of await page.getAnnotations()) {
+      if (a.subtype !== 'Widget' || !a.fieldName) continue;
+      const r = [a.rect[0] - vx0, a.rect[1] - vy0, a.rect[2] - vx0, a.rect[3] - vy0];
+      if (boxes[a.fieldName]) continue;   // first widget of a field is enough
+      boxes[a.fieldName] = { p: pi, r: r.map(v => Math.round(v * 10) / 10), l: sheetNearestLabel(r, phrases) };
+    }
+  }
+  try { doc.destroy(); } catch (e) {}
+  return { pages, boxes };
+}
+// Picks the phrase a person would read as the box's label: same line first (right, then left), then above, then below
+function sheetNearestLabel(r, phrases) {
+  const [x1, y1, x2, y2] = r, cy = (y1 + y2) / 2, cx = (x1 + x2) / 2, h = Math.max(6, y2 - y1);
+  let best = null, bestScore = 1e9;
+  phrases.forEach(p => {
+    if (p.x1 >= x1 - 1 && p.x2 <= x2 + 1 && p.y1 >= y1 - 1 && p.y2 <= y2 + 1) return;   // text printed inside the box
+    const vOver = Math.min(y2, p.y2) - Math.max(y1, p.y1), hOver = Math.min(x2, p.x2) - Math.max(x1, p.x1);
+    const pcy = (p.y1 + p.y2) / 2, pcx = (p.x1 + p.x2) / 2;
+    let sc = 1e9;
+    const dy = Math.abs(pcy - cy);
+    if (dy < Math.max(h, p.h) * 0.6) {
+      if (p.x1 >= x2 - 2) sc = (p.x1 - x2) * 1.0 + dy * 1.5;                 // to the right (tick boxes, skill values)
+      else if (p.x2 <= x1 + 2) sc = (x1 - p.x2) * 1.3 + 2 + dy * 1.5;        // to the left (form labels)
+    }
+    if (sc === 1e9 && (hOver > -h || Math.abs(pcx - cx) < 60)) {
+      if (p.y1 >= y2 - 2) sc = (p.y1 - y2) * 1.6 + Math.abs(pcx - cx) * 0.35 + 3;   // above
+      else if (p.y2 <= y1 + 2) sc = (y1 - p.y2) * 2.4 + Math.abs(pcx - cx) * 0.35 + 18;   // below (rare, so it only wins when nothing else is close)
+    }
+    if (sc < bestScore) { bestScore = sc; best = p; }
+  });
+  return best && bestScore < 70 ? best.s.replace(/\s+/g, ' ').slice(0, 60) : '';
+}
+// Adds positions and labels to a stored sheet (also upgrades sheets uploaded before labels existed)
+async function sheetAddLayout(rs, bytes) {
+  const lay = await sheetAnalyze(bytes);
+  rs.sheet.pageSizes = lay.pages;
+  rs.sheet.fields.forEach(f => { const b = lay.boxes[f.n]; if (b) { f.p = b.p; f.r = b.r; f.l = b.l; } });
+  const top = f => f.r ? -f.r[3] : 0;
+  rs.sheet.fields.sort((a, b) => ((a.p || 0) - (b.p || 0)) || (Math.round(top(a) / 6) - Math.round(top(b) / 6)) || ((a.r ? a.r[0] : 0) - (b.r ? b.r[0] : 0)));
+  rs.sheet.laidOut = true;
+}
+const _sheetLayoutBusy = new Set();
+async function sheetEnsureLayout(rsId) {
+  const rs = ruleSets.find(r => r.id === rsId);
+  if (!rs || !rs.sheet || rs.sheet.laidOut || !rs.sheet.fields.length || _sheetLayoutBusy.has(rsId)) return;
+  _sheetLayoutBusy.add(rsId);
+  try {
+    const bytes = await sheetDbGet(rsId); if (!bytes) return;
+    await sheetAddLayout(rs, bytes);
+    // labels can fill in matches the box names could not
+    const auto = sheetAutoMatch(rs, rs.sheet.fields);
+    Object.entries(auto).forEach(([k, v]) => { if (!rs.sheet.map[k]) rs.sheet.map[k] = v; });
+    scheduleSave(); renderRulesTab();
+  } catch (e) { console.warn('sheet layout', e); }
+  finally { _sheetLayoutBusy.delete(rsId); }
+}
+// ── the sheet picture with every box outlined ──
+let _sheetPreview = { rsId: null, page: 0 };
+async function sheetRenderPreview(rsId, page) {
+  const rs = ruleSets.find(r => r.id === rsId), wrap = document.getElementById('sheet-preview');
+  if (!rs || !rs.sheet || !wrap) return;
+  _sheetPreview = { rsId, page: page || 0 };
+  const s = rs.sheet, ps = (s.pageSizes || [])[_sheetPreview.page];
+  const pagesWithBoxes = [...new Set(s.fields.filter(f => f.r).map(f => f.p))].sort();
+  const nav = document.getElementById('sheet-pages');
+  if (nav) nav.innerHTML = pagesWithBoxes.length > 1 ? pagesWithBoxes.map(p => `<button class="btn btn-ghost${p === _sheetPreview.page ? ' on' : ''}" onclick="sheetRenderPreview(${rsId}, ${p})">Page ${p + 1}</button>`).join('') : '';
+  if (!ps) { wrap.innerHTML = '<div class="ai-note">Reading the sheet layout…</div>'; return; }
+  wrap.innerHTML = '<canvas></canvas><div class="sheet-boxes"></div>';
+  const cv = wrap.querySelector('canvas'), W = wrap.clientWidth || 520, k = W / ps.w;
+  cv.width = Math.round(ps.w * k * 2); cv.height = Math.round(ps.h * k * 2); cv.style.width = W + 'px'; cv.style.height = Math.round(ps.h * k) + 'px';
+  wrap.querySelector('.sheet-boxes').innerHTML = s.fields.map((f, i) => f.r && f.p === _sheetPreview.page ? `<div class="sheet-box${s.map[f.n] ? ' set' : ''}" data-i="${i}" title="${esc((f.l ? f.l + ' · ' : '') + f.n)}" style="left:${f.r[0] * k}px;top:${(ps.h - f.r[3]) * k}px;width:${Math.max(6, (f.r[2] - f.r[0]) * k)}px;height:${Math.max(6, (f.r[3] - f.r[1]) * k)}px" onclick="sheetPickBox(${i})"></div>` : '').join('');
+  try {
+    const bytes = await sheetDbGet(rsId); if (!bytes) return;
+    const lib = await loadPdfJs(), doc = await lib.getDocument({ data: new Uint8Array(bytes).slice(0) }).promise;
+    const pg = await doc.getPage(_sheetPreview.page + 1);
+    await pg.render({ canvasContext: cv.getContext('2d'), viewport: pg.getViewport({ scale: k * 2 }), annotationMode: lib.AnnotationMode ? lib.AnnotationMode.DISABLE : 0 }).promise;
+    doc.destroy();
+  } catch (e) { wrap.insertAdjacentHTML('afterbegin', '<div class="ai-note">⚠ Could not draw the sheet: ' + esc(e.message || String(e)) + '</div>'); }
+}
+function sheetPickBox(i) {
+  const row = document.querySelector(`.sheet-table tr[data-i="${i}"]`); if (!row) return;
+  document.querySelectorAll('.sheet-table tr.hl, .sheet-box.hl').forEach(x => x.classList.remove('hl'));
+  row.classList.add('hl'); const bx = document.querySelector(`.sheet-box[data-i="${i}"]`); if (bx) bx.classList.add('hl');
+  const box = row.closest('.sheet-list'); if (box) box.scrollTop = row.offsetTop - box.clientHeight / 3;
+  const sel = row.querySelector('select'); if (sel) sel.focus({ preventScroll: true });
+}
+function sheetHoverRow(i, on) {
+  const bx = document.querySelector(`.sheet-box[data-i="${i}"]`); if (!bx) return;
+  bx.classList.toggle('hl', on);
+  if (on && bx.parentElement && _sheetPreview && +bx.dataset.i === i) { const wrap = document.getElementById('sheet-preview'); if (wrap) { const t = bx.offsetTop - wrap.clientHeight / 3; if (Math.abs(wrap.scrollTop - t) > wrap.clientHeight / 3) wrap.scrollTop = t; } }
+}
+function sheetFilter(v) {
+  const rs = ruleSets.find(r => r.id === _sheetPreview.rsId) || ruleSets.find(r => r.sheet);
+  document.querySelectorAll('.sheet-table tr[data-i]').forEach(tr => {
+    const f = rs && rs.sheet.fields[+tr.dataset.i]; if (!f) return;
+    const q = (document.getElementById('sheet-q') || {}).value || '';
+    const show = (v === 'all' || (v === 'unset' ? !rs.sheet.map[f.n] : !!rs.sheet.map[f.n])) && (!q || (f.l + ' ' + f.n).toLowerCase().includes(q.toLowerCase()));
+    tr.style.display = show ? '' : 'none';
+  });
+}
+// Human-readable name for any match value, including tick-box ones
+function sheetSourceLabel(tok, opts) {
+  const o = (opts || []).find(x => x.v === tok); if (o) return o.l;
+  let m;
+  if ((m = tok.match(/^pip:(hp|maxhp):(\d+)$/))) return `Tick if ${m[1] === 'hp' ? 'current' : 'max'} HP ≥ ${m[2]}`;
+  if ((m = tok.match(/^pip:(res|resmax):(.+):(\d+)$/))) return `Tick if ${m[2]} ${m[1] === 'res' ? 'current' : 'max'} ≥ ${m[3]}`;
+  if ((m = tok.match(/^cond:(.+)$/))) return `Tick if ${m[1]}`;
+  return tok;
+}
+function sheetTokValid(tok, srcs) {
+  return srcs.some(s => s.v === tok) || /^pip:(hp|maxhp):\d+$/.test(tok) || /^pip:(res|resmax):.+:\d+$/.test(tok) || /^cond:.+/.test(tok);
+}
+
+// ════════════════════════════════════════════════════
+// IMPORT A CHARACTER FROM A FILLED-IN SHEET PDF (read by the Assistant)
+// ════════════════════════════════════════════════════
+let _importDraft = null, _importBusy = false;
+const IMPORT_SCHEMA = { type: 'object', additionalProperties: false,
+  required: ['name', 'race', 'cls', 'level', 'hp', 'maxhp', 'stats', 'resources', 'conditions', 'notes'],
+  properties: {
+    name: { type: 'string' }, race: { type: 'string' }, cls: { type: 'string' }, level: { type: 'string' },
+    hp: { type: 'integer' }, maxhp: { type: 'integer' },
+    stats: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'val', 'mod'], properties: { name: { type: 'string' }, val: { type: 'string' }, mod: { type: 'string' } } } },
+    resources: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'cur', 'max'], properties: { name: { type: 'string' }, cur: { type: 'integer' }, max: { type: 'integer' } } } },
+    conditions: { type: 'array', items: { type: 'string' } },
+    notes: { type: 'string' }
+  } };
+// Every box with what is in it, its printed label and where it sits
+async function importReadBoxes(data) {
+  const pdf = await PDFLib.PDFDocument.load(data, { ignoreEncryption: true });
+  let lay = { pages: [], boxes: {} };
+  try { lay = await sheetAnalyze(data); } catch (e) { console.warn('import layout', e); }
+  const out = [];
+  for (const f of pdf.getForm().getFields()) {
+    let t = '', v = '';
+    try {
+      if (f instanceof PDFLib.PDFTextField) { t = 'text'; v = f.getText() || ''; }
+      else if (f instanceof PDFLib.PDFCheckBox) { t = 'tick'; v = f.isChecked() ? 'ticked' : 'empty'; }
+      else if (f instanceof PDFLib.PDFDropdown || f instanceof PDFLib.PDFOptionList) { t = 'list'; v = (f.getSelected() || []).join(', '); }
+      else if (f instanceof PDFLib.PDFRadioGroup) { t = 'choice'; v = f.getSelected() || ''; }
+      else continue;
+    } catch (e) { continue; }
+    const b = lay.boxes[f.getName()], ph = b ? ((lay.pages[b.p] || {}).h || 792) : 0;
+    out.push({ n: f.getName(), t, v: String(v), l: b ? b.l : '', pos: b ? { p: b.p, x: Math.round(b.r[0]), y: Math.round(ph - b.r[3]) } : null });
+  }
+  out.sort((a, b) => a.pos && b.pos ? (a.pos.p - b.pos.p) || (Math.round(a.pos.y / 6) - Math.round(b.pos.y / 6)) || (a.pos.x - b.pos.x) : 0);
+  return { boxes: out, pages: pdf.getPageCount() };
+}
+async function importSheet(input) {
+  const file = input.files[0]; input.value = '';
+  if (!file || _importBusy) return;
+  const why = aiNotReady(); if (why) { toast('⚠ Importing uses the Assistant. ' + why.replace('in the Assistant settings', 'on the Assistant tab'), true); return; }
+  if (!window.PDFLib) { toast('⚠ Importing a sheet needs an internet connection to load the PDF library', true); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('⚠ That PDF is over 20 MB. A character sheet is usually much smaller.', true); return; }
+  const st = document.getElementById('import-status');
+  _importBusy = true; if (st) { st.style.display = 'block'; st.textContent = '📄 Reading ' + file.name + '…'; }
+  try {
+    const data = await file.arrayBuffer();
+    const { boxes, pages } = await importReadBoxes(data);
+    const filled = boxes.filter(b => b.t === 'tick' || b.v.trim());
+    const prov = aiProvider(), rs = RS();
+    // Claude and Gemini also see the PDF itself, so flat (printed or handwritten) sheets work too
+    const whole = prov === 'ollama' ? [] : [{ id: 'import-' + newId(), name: file.name, data, size: file.size, pages }];
+    if (!filled.some(b => b.v.trim() && b.v !== 'empty') && !whole.length) throw new Error('This PDF has no filled-in boxes, and Ollama can\'t look at the page itself. Try Claude or Gemini.');
+    if (st) st.textContent = '✦ The Assistant is reading the sheet…';
+    const system = 'You read a filled-in tabletop RPG character sheet and turn it into a character for a campaign tool. Use only what is on the sheet. Box names are often generic (Text_12, Checkbox_7), so rely on the printed label next to each box and its position (x and y in points from the top-left; boxes in one row share y). Rows of tick boxes usually track a number such as hit points or willpower: count the ticked ones and decide from how the game uses the row whether they show what is left or what was lost.\n\n'
+      + 'Fields: name, race (kin/ancestry), cls (class/profession), level ("1" when the game has no levels), hp and maxhp (hit points or the game\'s equivalent; use the max for both when current is not shown), stats (the main abilities with value and modifier, mod "" when none), resources (other tracked pools such as willpower, mana, luck, with current and max), conditions (only ones marked on the sheet). '
+      + 'notes: everything else on the sheet in markdown, organised with ## headings, for example Skills and Weapon Skills as tables with a Trained column, Weapons as a table, Abilities & Spells, Gear and Inventory, Money, Armor, Appearance, Weakness, Memento. Leave out empty sections. Do not invent anything.';
+    const rsHint = rs ? `\n\nThis campaign uses the rule set "${rs.name}". Use these names where they fit: abilities ${(rs.abilities || []).map(a => a.abbr).join(', ') || '-'}; ${rs.hp_name || 'Hit Points'} for hp; resources ${(rs.resources || []).map(r => r.name).join(', ') || '-'}; conditions ${(rs.conditions || []).map(c => c.name).join(', ') || '-'}.` : '';
+    const prompt = () => `Sheet file: ${file.name}${rsHint}\n\nBoxes on the sheet (name | type | printed label nearby | position | value):\n${filled.map(b => [b.n, b.t, b.l ? '"' + b.l + '"' : '(no label)', b.pos ? `p${b.pos.p + 1} x${b.pos.x} y${b.pos.y}` : '', b.v].join(' | ')).join('\n') || '(no fillable boxes: read the attached PDF)'}`;
+    const obj = JSON.parse(await AI[prov].structured(system, prompt, IMPORT_SCHEMA, 16000, { allRules: '', whole, skipped: [] }));
+    whole.forEach(w => aiB64Cache.delete(w.id));
+    _importDraft = importNormalize(obj, file.name);
+    importRenderReview();
+    if (st) st.style.display = 'none';
+  } catch (e) {
+    if (st) { st.style.display = 'block'; st.textContent = '⚠ ' + (e.message || e); }
+  } finally { _importBusy = false; }
+}
+function importNormalize(o, fileName) {
+  const str = v => v == null ? '' : String(v).trim(), int = (v, d) => Number.isFinite(parseInt(v)) ? parseInt(v) : d;
+  const maxhp = Math.max(1, int(o.maxhp, int(o.hp, 10)));
+  return {
+    name: str(o.name) || fileName.replace(/\.pdf$/i, ''), race: str(o.race) || '—', cls: str(o.cls) || '—', level: str(o.level) || '1',
+    maxhp, hp: Math.min(maxhp, Math.max(0, int(o.hp, maxhp))),
+    stats: (Array.isArray(o.stats) ? o.stats : []).filter(s => s && str(s.name)).map(s => ({ name: str(s.name).slice(0, 12), val: str(s.val), mod: str(s.mod) })),
+    resources: (Array.isArray(o.resources) ? o.resources : []).filter(r => r && str(r.name)).map(r => ({ name: str(r.name), max: Math.max(0, int(r.max, 0)), cur: Math.max(0, int(r.cur, int(r.max, 0))) })),
+    conditions: (Array.isArray(o.conditions) ? o.conditions : []).map(str).filter(Boolean),
+    notes: str(o.notes)
+  };
+}
+function importRenderReview() {
+  const box = document.getElementById('import-review'), d = _importDraft;
+  if (!box) return;
+  if (!d) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  const same = characters.find(c => c.name.trim().toLowerCase() === d.name.trim().toLowerCase());
+  box.style.display = 'block';
+  box.innerHTML = `<div class="section-title">Imported from the sheet · check it before saving</div>
+    <div class="import-head"><b>${esc(d.name)}</b> · Level ${esc(d.level)} · ${esc(d.race)} · ${esc(d.cls)} · ${esc(hpAbbr())} ${d.hp} / ${d.maxhp}</div>
+    ${d.stats.length ? `<div class="import-stats">${d.stats.map(s => `<span><em>${esc(s.name)}</em> ${esc(s.val)}${s.mod ? ' (' + esc(s.mod) + ')' : ''}</span>`).join('')}</div>` : ''}
+    ${d.resources.length ? `<div class="import-line">${d.resources.map(r => `${esc(r.name)} ${r.cur}/${r.max}`).join(' · ')}</div>` : ''}
+    ${d.conditions.length ? `<div class="import-line">Conditions: ${d.conditions.map(esc).join(', ')}</div>` : ''}
+    ${d.notes ? `<details class="import-notes"><summary>Notes the Assistant wrote (${d.notes.split(/\s+/).length} words)</summary><div class="entry-body">${mdParse(d.notes)}</div></details>` : ''}
+    <div class="ai-note">The Assistant can misread a box. You can fix anything with Edit after saving.</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem">
+      ${same ? `<button class="btn btn-primary" onclick="importSave(${same.id})">✦ Update ${esc(same.name)}</button><button class="btn btn-ghost" onclick="importSave(0)">Save as a new character</button>`
+             : `<button class="btn btn-primary" onclick="importSave(0)">✦ Add Character</button>`}
+      <button class="btn btn-ghost" onclick="importDiscard()">Discard</button>
+    </div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function importSave(updateId) {
+  const d = _importDraft; if (!d) return;
+  const rs = RS();
+  if (updateId) {
+    const c = characters.find(x => x.id === updateId); if (!c) return;
+    Object.assign(c, d, { updatedAt: Date.now(), ruleSet: c.ruleSet || (rs ? rs.name : '') });
+    const linked = combatants.filter(x => x.charId === c.id);
+    if (linked.length) { linked.forEach(x => { x.maxhp = c.maxhp; x.hp = Math.min(x.maxhp, c.hp); }); renderInitiative(); }
+    toast('✦ ' + c.name + ' updated from the sheet');
+  } else {
+    characters.unshift({ id: newId(), createdAt: Date.now(), updatedAt: Date.now(), tags: [], ...d, ruleSet: rs ? rs.name : '', expanded: true });
+    toast('✦ ' + d.name + ' added to the Chronicles');
+  }
+  _importDraft = null; importRenderReview(); renderChars(); scheduleSave();
+}
+function importDiscard() { _importDraft = null; importRenderReview(); }
+
 // Ask the Assistant for the boxes marked "ai", using the character's notes
 async function sheetAiValues(rs, c) {
   const fields = rs.sheet.fields.filter(f => rs.sheet.map[f.n] === 'ai');
@@ -3679,7 +3996,7 @@ async function sheetAiValues(rs, c) {
   const schema = { type: 'object', properties: { values: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, value: { type: 'string' } }, required: ['field', 'value'], additionalProperties: false } } }, required: ['values'], additionalProperties: false };
   const system = 'You fill in boxes on a tabletop RPG character sheet from the character data you are given. Use only information in the data; leave out boxes the data says nothing about. Keep values short enough for a sheet box. For checkbox boxes answer "yes" or "no". For list or choice boxes answer with one of the listed options.';
   const data = { name: c.name, race: c.race, class: c.cls, level: c.level, hp: c.hp + '/' + c.maxhp, stats: c.stats, resources: c.resources, conditions: c.conditions, notes: c.notes };
-  const prompt = () => `Game: ${rs.name}\n\nCharacter data:\n${JSON.stringify(data, null, 1)}\n\nBoxes to fill (name | type | options):\n${fields.map(f => f.n + ' | ' + f.t + (f.o.length ? ' | ' + f.o.join(', ') : '')).join('\n')}`;
+  const prompt = () => `Game: ${rs.name}\n\nCharacter data:\n${JSON.stringify(data, null, 1)}\n\nBoxes to fill (name | type | printed label nearby | options):\n${fields.map(f => [f.n, f.t, f.l ? '"' + f.l + '"' : '(no label)', f.o.join(', ')].filter(Boolean).join(' | ')).join('\n')}`;
   try {
     const obj = JSON.parse(await AI[aiProvider()].structured(system, prompt, schema, 16000, { allRules: '', whole: [], skipped: [] }));
     const out = {}; (obj.values || []).forEach(x => { if (x && x.field) out[x.field] = x.value; }); return out;
