@@ -316,6 +316,10 @@ body.light-mode .char-check-row .ccr-meta{color:#9a7828;}
 .hide-mods .mod-field{display:none!important;}
 .hide-mods .mod-col-header{display:none!important;}
 .hide-mods .edit-stat-row{grid-template-columns:2fr 1.5fr!important;}
+.mods-only .val-field,.mods-only .val-col-header{display:none!important;}
+.mods-only .edit-stat-row{grid-template-columns:2fr 1.5fr!important;}
+.mods-only .mod-field{margin-bottom:.2rem;}
+.hide-skills .cd-sec-skills,.hide-skills .cd-v-skills{display:none!important;}
 .mod-toggle-btn{font-family:'Cinzel',serif;font-size:.6rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .9rem;background:transparent;border:1px solid var(--line);color:var(--gold-dim);cursor:pointer;transition:all .2s;border-radius:2px;}
 .mod-toggle-btn:hover{border-color:var(--gold-dim);color:var(--gold);}
 .mod-toggle-btn.active{border-color:var(--gold-dim);background:rgba(var(--gold-rgb),.1);color:var(--gold);}
@@ -483,6 +487,36 @@ body.rules-custom .classic-only{display:none !important;}
 /* GM screen: a wide, panelled view of the rule set for use at the table */
 .gm-screen{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:var(--bg, #0d0804);background-image:radial-gradient(ellipse at top,rgba(var(--glow-rgb),.35),transparent 70%);overflow:hidden;}
 body.gm-open #gm-screen{display:flex;}
+.cd-wrap{margin:.2rem 0 .4rem;border:1px solid var(--line);border-radius:3px;padding:.5rem .7rem;background:rgba(var(--gold-rgb),.03);}
+.cd-wrap>summary{cursor:pointer;font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);}
+.cd-sum-hint{text-transform:none;letter-spacing:0;font-family:inherit;font-style:italic;color:var(--muted);font-size:.8rem;}
+.cd-sec{margin-top:.7rem;}
+.cd-h{display:flex;align-items:center;gap:.5rem;font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:.3rem;}
+.cd-add{margin-left:auto;font-size:.55rem !important;padding:.2rem .6rem !important;}
+.cd-hint{font-size:.78rem;font-style:italic;color:var(--muted);margin-bottom:.3rem;}
+.cd-rows input,.cd-two textarea{padding:.3rem .45rem !important;font-size:.85rem !important;}
+.cd-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.3rem .6rem;}
+.cd-skill{display:grid;grid-template-columns:auto 1fr 52px;gap:.25rem;align-items:center;}
+.cd-t{display:flex;align-items:center;margin:0;cursor:pointer;}
+.cd-t input{width:15px;height:15px;margin:0;accent-color:var(--gold);cursor:pointer;}
+.cd-chips span.cd-trained{border-color:var(--gold-dim);}
+.cd-armors,.cd-extras{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.3rem .6rem;}
+.cd-armor{display:grid;grid-template-columns:1fr 70px;gap:.25rem;}
+.cd-extra{display:grid;grid-template-columns:1fr 1.3fr;gap:.25rem;}
+.cd-weapon{display:grid;grid-template-columns:2fr 1fr 1fr .8fr .8fr 2fr;gap:.25rem;margin-bottom:.3rem;}
+.cd-two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;}
+.cd-two textarea{min-height:90px;width:100%;}
+@media (max-width:640px){.cd-weapon{grid-template-columns:1fr 1fr 1fr;}.cd-two{grid-template-columns:1fr;}}
+.cd-view{margin:.5rem 0;font-size:.88rem;}
+.cd-v-h{font-family:'Cinzel',serif;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-dim);margin:.55rem 0 .25rem;}
+.cd-chips{display:flex;flex-wrap:wrap;gap:.3rem;}
+.cd-chips span{border:1px solid var(--line);border-radius:2px;padding:.1rem .45rem;background:rgba(var(--gold-rgb),.05);}
+.cd-chips em{color:var(--gold-dim);font-style:normal;}
+.cd-extra-v{margin-top:.5rem;}
+.cd-table{border-collapse:collapse;width:100%;font-size:.84rem;}
+.cd-table th{font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.1em;color:var(--gold-dim);text-align:left;font-weight:normal;border-bottom:1px solid var(--line);padding:.15rem .3rem;}
+.cd-table td{padding:.15rem .3rem;border-bottom:1px solid var(--line2, var(--line));}
+.cd-list{line-height:1.5;}
 body.sf-open #sheet-fill{display:flex;} body.sf-open{overflow:hidden;} body.sf-open .theme-toggle,body.sf-open .autosave-badge{display:none;}
 .sf-hint{flex:1;font-size:.8rem;font-style:italic;color:var(--text-soft);min-width:200px;}
 .sf-pages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:16px;}
@@ -832,8 +866,11 @@ body:not(.light-mode) .init-lastact{color:#b9aee6;}
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem">
       <div class="section-title" style="margin:0;flex:1" id="char-form-title">Add Character</div>
       <label class="mod-toggle-btn" style="cursor:pointer" title="Upload a filled-in character sheet PDF and the Assistant turns it into a character">📄 Import from sheet<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="importSheet(this)"/></label>
-      <button class="mod-toggle-btn" id="mod-toggle-btn" onclick="toggleMods()" title="Show or hide modifier fields">
-        ◈ Modifiers: <span id="mod-toggle-label">On</span>
+      <button class="mod-toggle-btn" id="mod-toggle-btn" onclick="toggleMods()" title="Click to switch between value and modifier, modifier only, or value only">
+        ◈ Stats: <span id="mod-toggle-label">Value + modifier</span>
+      </button>
+      <button class="mod-toggle-btn" id="skill-toggle-btn" onclick="toggleSkills()" title="Show or hide skills on characters (for games without skills)">
+        ✦ Skills: <span id="skill-toggle-label">On</span>
       </button>
     </div>
     <div class="form-grid">
@@ -865,6 +902,7 @@ body:not(.light-mode) .init-lastact{color:#b9aee6;}
         </div>
       </div>
       <div class="form-full rs-only" id="c-res-wrap"><label>Resources</label><div id="c-res-grid" class="res-grid"></div></div>
+      <div class="form-full" id="c-details"></div>
       <div class="form-full"><label>Notes / Backstory</label><textarea id="c-notes" placeholder="Former knight of the Silver Order..."></textarea></div>
       <div class="form-full"><button class="btn btn-primary" onclick="addCharacter()">✦ Add Character</button></div>
     </div>
@@ -1367,7 +1405,7 @@ const INIT_INPUT_STYLE = "width:48px;text-align:center;background:var(--input-bg
 // STATE
 // ════════════════════════════════════════════════════
 let characters = [], journal = [], rollHistory = [], journalFilter = 'all';
-let showMods = true, isLightMode = false;
+let showMods = true, modsOnly = false, showSkills = true, isLightMode = false;
 let showInitCol = true, showACCol = true, showDefCol = true, showArmorCol = true, defModeActive = false;
 let combatants = [], currentTurn = 0, round = 1;
 let torchPanelOpen = true, torchTotal = 3600, torchRemaining = 3600, torchInterval = null, torchRunning = false, torchName = 'Torch', torchEndsAt = 0;
@@ -1420,6 +1458,7 @@ function normalizeData(data) {
   chars.forEach(c => {
     fixId(c); stamp(c);
     c.name = String(c.name || 'Unnamed');
+    cdNorm(c);
     c.maxhp = Math.max(1, parseInt(c.maxhp) || 10);
     c.hp = Number.isFinite(parseInt(c.hp)) ? Math.max(0, Math.min(c.maxhp, parseInt(c.hp))) : c.maxhp;
     c.stats = objs(c.stats);
@@ -1508,6 +1547,8 @@ function flashAutosave() {
 
 function loadSettings() {
   showMods = localStorage.getItem('Chronicles_mods') !== 'false';
+  modsOnly = showMods && localStorage.getItem('Chronicles_modsonly') === 'true';
+  showSkills = localStorage.getItem('Chronicles_skills') !== 'false';
   isLightMode = localStorage.getItem('Chronicles_theme') === 'light';
   showInitCol = localStorage.getItem('Chronicles_init') !== 'false';
   showACCol = localStorage.getItem('Chronicles_ac') !== 'false';
@@ -1519,6 +1560,8 @@ function loadSettings() {
 
 function saveSettings() {
   localStorage.setItem('Chronicles_mods', showMods);
+  localStorage.setItem('Chronicles_modsonly', modsOnly);
+  localStorage.setItem('Chronicles_skills', showSkills);
   localStorage.setItem('Chronicles_theme', isLightMode ? 'light' : 'dark');
   localStorage.setItem('Chronicles_init', showInitCol);
   localStorage.setItem('Chronicles_ac', showACCol);
@@ -1568,7 +1611,7 @@ function addStatField() {
   const div = document.createElement('div');
   div.innerHTML =
     `<input type="text" id="c-sname-${i}" placeholder="Stat" style="${CINZEL_INPUT_STYLE}margin-bottom:.3rem"/>` +
-    `<input type="number" id="c-sval-${i}" placeholder="Val" value="10" style="${INPUT_STYLE}text-align:center;margin-bottom:.2rem"/>` +
+    `<input type="number" id="c-sval-${i}" class="val-field" placeholder="Val" value="10" style="${INPUT_STYLE}text-align:center;margin-bottom:.2rem"/>` +
     `<input type="text" id="c-smod-${i}" placeholder="Mod" class="mod-field" style="${INPUT_STYLE}text-align:center;font-size:.85rem"/>`;
   grid.appendChild(div);
 }
@@ -1605,6 +1648,7 @@ function addCharacter() {
     hp: (v => Number.isFinite(v) ? Math.max(0, v) : 10)(parseInt(document.getElementById('c-hp').value)),
     stats: readFormStats(),
     resources: readFormResources(),
+    ...readCharDetails(document.getElementById('c-details'), RS()),
     conditions: [],
     ruleSet: RS() ? RS().name : '',
     notes: document.getElementById('c-notes').value.trim(),
@@ -1654,6 +1698,7 @@ function saveEdit(id) {
   c.maxhp = parseInt(document.getElementById(`e-maxhp-${id}`).value) || c.maxhp;
   c.hp    = Math.min(c.hp, c.maxhp);
   c.notes = document.getElementById(`e-notes-${id}`).value.trim();
+  Object.assign(c, readCharDetails(document.getElementById(`e-details-${id}`), cdRuleSet(c)));
   const rows = document.querySelectorAll(`#e-stats-${id} .edit-stat-row`);
   c.stats = Array.from(rows).map(row => ({
     name: (row.querySelector('.esn').value || '').trim(),
@@ -1675,7 +1720,7 @@ function addEditStat(id) {
   row.style.cssText = 'display:grid;grid-template-columns:2fr 1.5fr 1.5fr;gap:.3rem;margin-bottom:.3rem;';
   row.innerHTML =
     `<input class="esn" type="text" placeholder="Name" style="${CINZEL_INPUT_STYLE}"/>` +
-    `<input class="esv" type="number" placeholder="Val" style="${INPUT_STYLE}text-align:center;"/>` +
+    `<input class="esv val-field" type="number" placeholder="Val" style="${INPUT_STYLE}text-align:center;"/>` +
     `<input class="esm mod-field" type="text" placeholder="Mod" style="${INPUT_STYLE}text-align:center;"/>`;
   grid.appendChild(row);
 }
@@ -1723,7 +1768,7 @@ function renderChars() {
       const statRows = stats.map(s =>
         `<div class="edit-stat-row" style="display:grid;grid-template-columns:2fr 1.5fr 1.5fr;gap:.3rem;margin-bottom:.3rem;">` +
         `<input class="esn" type="text" value="${esc(s.name)}" style="${CINZEL_INPUT_STYLE}"/>` +
-        `<input class="esv" type="number" value="${esc(s.val)}" style="${INPUT_STYLE}text-align:center;"/>` +
+        `<input class="esv val-field" type="number" value="${esc(s.val)}" style="${INPUT_STYLE}text-align:center;"/>` +
         `<input class="esm mod-field" type="text" value="${esc(s.mod)}" style="${INPUT_STYLE}text-align:center;"/>` +
         `</div>`
       ).join('');
@@ -1757,10 +1802,11 @@ function renderChars() {
           </div>
           <div style="display:grid;grid-template-columns:2fr 1.5fr 1.5fr;gap:.3rem;margin-bottom:.3rem">
             <span style="font-family:'Cinzel',serif;font-size:.55rem;color:var(--gold-dim);letter-spacing:.1em">NAME</span>
-            <span style="font-family:'Cinzel',serif;font-size:.55rem;color:var(--gold-dim);letter-spacing:.1em;text-align:center">VALUE</span>
+            <span class="val-col-header" style="font-family:'Cinzel',serif;font-size:.55rem;color:var(--gold-dim);letter-spacing:.1em;text-align:center">VALUE</span>
             <span class="mod-col-header" style="font-family:'Cinzel',serif;font-size:.55rem;color:var(--gold-dim);letter-spacing:.1em;text-align:center">MOD</span>
           </div>
           <div id="e-stats-${c.id}">${statRows}</div>
+          <div id="e-details-${c.id}" style="margin-top:.9rem">${charDetailsHTML(c, cdRuleSet(c), true)}</div>
           <div style="margin-top:.9rem">
             <label>Notes / Backstory</label>
             <textarea id="e-notes-${c.id}" style="${IFELL_INPUT_STYLE}">${esc(c.notes || '')}</textarea>
@@ -1783,7 +1829,7 @@ function renderChars() {
         </div>
         <div class="char-body" onclick="event.stopPropagation()">
           ${stats.length ? `<div class="stats-row" style="grid-template-columns:repeat(${cols},1fr)">
-            ${stats.map((s, si) => `<div class="stat-box rollable" title="Roll ${esc(s.name)}" onclick="charRollStat(${c.id},${si});event.stopPropagation()"><span class="stat-label">${esc(s.name)}</span><span class="stat-val">${s.val !== '' ? esc(s.val) : '—'}</span>${s.mod !== '' && s.mod != null ? `<span class="stat-mod">${esc(s.mod)}</span>` : ''}</div>`).join('')}
+            ${stats.map((s, si) => `<div class="stat-box rollable" title="Roll ${esc(s.name)}" onclick="charRollStat(${c.id},${si});event.stopPropagation()"><span class="stat-label">${esc(s.name)}</span><span class="stat-val">${modsOnly ? (s.mod !== '' && s.mod != null ? esc(s.mod) : '—') : s.val !== '' ? esc(s.val) : '—'}</span>${!modsOnly && s.mod !== '' && s.mod != null ? `<span class="stat-mod">${esc(s.mod)}</span>` : ''}</div>`).join('')}
           </div><div class="char-roll-out" id="char-roll-${c.id}"><span style="opacity:.6;font-style:italic">Tap a stat to roll${RS() ? ' (' + esc(RS().check.dice) + ')' : ''}</span></div>` : ''}
           ${charExtrasHTML(c)}
           <div data-char-hp="${c.id}">
@@ -1794,6 +1840,7 @@ function renderChars() {
             <button class="btn btn-ghost" onclick="updateHP(${c.id},1);event.stopPropagation()">Heal +</button>
             <button class="btn btn-danger" onclick="updateHP(${c.id},-1);event.stopPropagation()">Dmg −</button>
           </div>
+          ${charDetailsView(c)}
           ${c.notes ? `<div class="char-notes">${mdParse(c.notes)}</div>` : ''}
           <div class="char-actions">
             ${sfRuleSet(c) ? `<button class="btn btn-primary" onclick="openSheetFill(${c.id});event.stopPropagation()" style="font-size:.6rem">📝 Fill in sheet</button>` : ''}
@@ -2580,6 +2627,8 @@ async function exportPDF(opts) {
     // ── Notes & backstory, flowing onto extra pages
     const P = makeFlow('Character', name + ' - continued');
     P.y = y;
+    const det = pdfSafeMD(charDetailsMD(c));
+    if (det.trim()) { sectionTitle(P, 'Skills, Weapons & Gear'); pdfMarkdown(P, det, ML, CW); P.y += 2; }
     const notes = pdfSafeMD(c.notes || '');
     if (notes.trim()) { sectionTitle(P, 'Notes & Backstory'); pdfMarkdown(P, notes, ML, CW); P.y += 2; }
 
@@ -2708,8 +2757,11 @@ async function exportPDF(opts) {
 // ════════════════════════════════════════════════════
 // MODIFIER TOGGLE
 // ════════════════════════════════════════════════════
+// Value + modifier → modifier only → value only
 function toggleMods() {
-  showMods = !showMods;
+  if (showMods && !modsOnly) modsOnly = true;
+  else if (modsOnly) { modsOnly = false; showMods = false; }
+  else showMods = true;
   applyModToggle();
   renderChars();
   saveSettings();
@@ -2721,8 +2773,17 @@ function applyModToggle() {
   const lbl = document.getElementById('mod-toggle-label');
   if (!tab) return;
   tab.classList.toggle('hide-mods', !showMods);
+  tab.classList.toggle('mods-only', modsOnly);
+  tab.classList.toggle('hide-skills', !showSkills);
   if (btn) btn.classList.toggle('active', showMods);
-  if (lbl) lbl.textContent = showMods ? 'On' : 'Off';
+  if (lbl) lbl.textContent = modsOnly ? 'Modifier only' : showMods ? 'Value + modifier' : 'Value only';
+  const sb = document.getElementById('skill-toggle-btn'), sl = document.getElementById('skill-toggle-label');
+  if (sb) sb.classList.toggle('active', showSkills);
+  if (sl) sl.textContent = showSkills ? 'On' : 'Off';
+}
+function toggleSkills() {
+  showSkills = !showSkills;
+  applyModToggle(); renderChars(); saveSettings();
 }
 
 // ════════════════════════════════════════════════════
@@ -3181,7 +3242,7 @@ const RS_CITE = {
 };
 const RULESET_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['name', 'summary', 'hp_name', 'hp_abbr', 'abilities', 'resources', 'check', 'initiative', 'defense', 'conditions', 'screen', 'monster_stats', 'quick_reference'],
+  required: ['name', 'summary', 'hp_name', 'hp_abbr', 'abilities', 'skills', 'resources', 'check', 'initiative', 'defense', 'conditions', 'screen', 'monster_stats', 'quick_reference'],
   properties: {
     name: { type: 'string', description: 'Name of the game system, e.g. "Twilight Sword".' },
     summary: { type: 'string', description: 'One or two sentences on how the system plays.' },
@@ -3190,6 +3251,8 @@ const RULESET_SCHEMA = {
     abilities: { type: 'array', description: 'Core ability scores or stats every character has, in the book\'s order.', items: {
       type: 'object', additionalProperties: false, required: ['abbr', 'name', 'default_value', 'description'],
       properties: { abbr: { type: 'string' }, name: { type: 'string' }, default_value: { type: 'integer', description: 'A typical starting value.' }, description: { type: 'string', description: 'What it is used for, one line.' } } } },
+    skills: { type: 'array', description: 'The skills printed on the character sheet, in the book\'s order, with the ability each one uses. Empty if the game has no skill list.', items: {
+      type: 'object', additionalProperties: false, required: ['name', 'ability'], properties: { name: { type: 'string' }, ability: { type: 'string', description: 'abbr of the ability, or "".' } } } },
     resources: { type: 'array', description: 'Other tracked pools such as Stamina, Mana, Luck or Spell Slots. Empty if none.', items: {
       type: 'object', additionalProperties: false, required: ['name', 'abbr', 'default_max', 'description'],
       properties: { name: { type: 'string' }, abbr: { type: 'string' }, default_max: { type: 'integer' }, description: { type: 'string' } } } },
@@ -3310,6 +3373,7 @@ function buildCharForm() {
     `<div><label title="${esc(x.description)}">${esc(x.name)} (max)</label><input type="number" id="c-res-${i}" value="${parseInt(x.default_max) || 0}" min="0"/></div>`).join('');
   const wrap = document.getElementById('c-res-wrap'); if (wrap) wrap.style.display = r && (r.resources || []).length ? '' : 'none';
   const t = document.getElementById('char-form-title'); if (t) t.textContent = r ? `Add Character · ${r.name}` : 'Add Character';
+  const cd = document.getElementById('c-details'); if (cd) cd.innerHTML = charDetailsHTML({}, r, true);
 }
 function readFormResources() {
   const r = RS(); if (!r) return [];
@@ -3574,7 +3638,7 @@ function normSheet(s) {
   const map = {};
   Object.entries(s.map && typeof s.map === 'object' ? s.map : {}).forEach(([k, v]) => { if (v) map[String(k)] = String(v); });
   const pageSizes = (Array.isArray(s.pageSizes) ? s.pageSizes : []).map(p => ({ w: Number(p && p.w) || 612, h: Number(p && p.h) || 792 }));
-  return { name: String(s.name || 'Character sheet.pdf'), size: Number(s.size) || 0, pages: Number(s.pages) || 1, fields, map, notesPages: s.notesPages !== false, pageSizes, laidOut: !!s.laidOut && pageSizes.length > 0 };
+  return { name: String(s.name || 'Character sheet.pdf'), size: Number(s.size) || 0, pages: Number(s.pages) || 1, fields, map, notesPages: s.notesPages !== false, pageSizes, laidOut: !!s.laidOut && pageSizes.length > 0, dv: Number(s.dv) || 0 };
 }
 function sheetSources(rs) {
   const out = SHEET_BASE_SOURCES.map(([v, l]) => ({ v, l }));
@@ -3587,11 +3651,13 @@ function sheetSources(rs) {
   characters.filter(c => c.ruleSet === rs.name).forEach(c => (c.resources || []).forEach(r => r.name && res.push(r.name)));
   [...new Set(res)].forEach(r => { out.push({ v: 'rescur:' + r, l: r + ': current' }); out.push({ v: 'resmax:' + r, l: r + ': max' }); });
   (rs.conditions || []).forEach(c => c.name && out.push({ v: 'cond:' + c.name, l: 'Tick if ' + c.name }));
+  out.push(...cdSources(rs));
   out.push({ v: 'ai', l: '✦ Assistant fills from notes' });
   return out;
 }
 function sheetValue(tok, c, rs) {
   let m;
+  if (CD_TOK.test(String(tok))) return cdValue(String(tok), c, rs);
   if ((m = String(tok).match(/^pip:(hp|maxhp):(\d+)$/))) return (+(m[1] === 'hp' ? c.hp : c.maxhp) || 0) >= +m[2] ? 'yes' : 'no';
   if ((m = String(tok).match(/^pip:(res|resmax):(.+):(\d+)$/))) { const r = (c.resources || []).find(x => String(x.name || '').toLowerCase() === m[2].toLowerCase()) || {}; return (+(m[1] === 'res' ? r.cur : r.max) || 0) >= +m[3] ? 'yes' : 'no'; }
   if ((m = String(tok).match(/^cond:(.+)$/))) return (c.conditions || []).some(x => String(x).toLowerCase() === m[1].toLowerCase()) ? 'yes' : 'no';
@@ -3599,7 +3665,7 @@ function sheetValue(tok, c, rs) {
   const stat = () => (c.stats || []).find(s => String(s.name || '').toLowerCase() === arg) || {};
   const res = () => (c.resources || []).find(r => String(r.name || '').toLowerCase() === arg) || {};
   switch (k) {
-    case 'name': return c.name; case 'race': return c.race; case 'cls': return c.cls; case 'level': return c.level;
+    case 'name': return c.name; case 'race': return c.race === '—' ? '' : c.race; case 'cls': return c.cls === '—' ? '' : c.cls; case 'level': return c.level;
     case 'hp': return c.hp; case 'maxhp': return c.maxhp; case 'hpboth': return c.hp + ' / ' + c.maxhp;
     case 'conditions': return (c.conditions || []).join(', ');
     case 'notes': return pdfCleanMD(c.notes || '').replace(/\u0001/g, '\n').split('\n')
@@ -3672,7 +3738,8 @@ async function sheetUpload(rsId, input) {
     rs.sheet = normSheet({ name: file.name, size: file.size, pages: pdf.getPageCount(), fields, map: {} });
     try { await sheetAddLayout(rs, data); } catch (e) { console.warn('sheet layout', e); }   // needs the PDF reader; retried later if offline
     rs.sheet.map = sheetAutoMatch(rs, rs.sheet.fields);
-    rs.updatedAt = Date.now(); scheduleSave(); renderRulesTab();
+    if (rs.sheet.laidOut) sheetAutoMatchDetails(rs);
+    rs.updatedAt = Date.now(); scheduleSave(); renderRulesTab(); buildCharForm();
     const n = Object.keys(rs.sheet.map).length;
     toast(fields.length ? `✦ Sheet added: ${fields.length} fillable boxes, ${n} matched by name` : '⚠ This sheet has no fillable boxes, so there is nothing to fill in', !fields.length);
   } catch (e) { toast('⚠ Could not read that PDF: ' + (e.message || e), true); }
@@ -3700,7 +3767,7 @@ async function sheetAiMatch(rsId) {
   _sheetMatching = true; if (st) st.textContent = 'The Assistant is matching the boxes… this takes a moment.';
   const srcs = sheetSources(rs);
   const schema = { type: 'object', properties: { matches: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, source: { type: 'string' } }, required: ['field', 'source'], additionalProperties: false } } }, required: ['matches'], additionalProperties: false };
-  const system = 'You map the fillable boxes of a tabletop RPG character sheet PDF to the data a campaign tool keeps for a character. Box names are often generic (Text_12, Checkbox_7), so rely on the printed label found next to each box and on its position (x and y in points from the top-left of the page; boxes in one row share y, boxes in one column share x). Use a data source only when the box clearly holds that value. Rows of tick boxes that track a number (hit points, willpower) use "pip:hp:N", "pip:maxhp:N", "pip:res:<resource name>:N" or "pip:resmax:<resource name>:N", numbering the boxes 1, 2, 3... in reading order; pick current or max from how the game uses the row. A tick box for a condition uses "cond:<condition name>". Use "ai" for boxes that hold character-specific details the tool keeps only in free-form notes (skills, weapons, gear, abilities, spells, appearance, money). Leave out boxes that should stay blank (player name, GM-only, page decorations, anything you are unsure of).';
+  const system = 'You map the fillable boxes of a tabletop RPG character sheet PDF to the data a campaign tool keeps for a character. Box names are often generic (Text_12, Checkbox_7), so rely on the printed label found next to each box and on its position (x and y in points from the top-left of the page; boxes in one row share y, boxes in one column share x). Use a data source only when the box clearly holds that value. Rows of tick boxes that track a number (hit points, willpower) use "pip:hp:N", "pip:maxhp:N", "pip:res:<resource name>:N" or "pip:resmax:<resource name>:N", numbering the boxes 1, 2, 3... in reading order; pick current or max from how the game uses the row. A tick box for a condition uses "cond:<condition name>". The tool also keeps skills ("skill:<name>" for a skill printed on the sheet; "xskill:N:name" and "xskill:N:val" for blank skill rows the player writes in), weapons ("weapon:N:<name|damage|range|grip|durability|features>", rows numbered 1, 2, 3 from the top), armor ("armor:N:name" and "armor:N:rating"), abilities and spells ("ability:N" per line, or "abilities" for one big box), gear ("gear:N" per line, or "gear" for one big box) and other details ("extra:<label>", such as extra:Gold, extra:Age or extra:Appearance; a detail spread over several boxes uses extra:<label>, extra:<label>:2, extra:<label>:3). A "skill:" or "extra:" source may use a name that is not in the list. Use "ai" only for boxes none of these cover that could be filled from the character\'s notes. Leave out boxes that should stay blank (player name, GM-only, page decorations, anything you are unsure of).';
   const ph = p => ((rs.sheet.pageSizes || [])[p] || { h: 792 }).h;
   const prompt = () => `Game: ${rs.name}\n\nData sources (use the value before the tab):\n${srcs.map(s => s.v + '\t' + s.l).join('\n')}\n\nSheet boxes (name | type | printed label nearby | page, x, y, width, height | options):\n${rs.sheet.fields.map(f => [f.n, f.t, f.l ? '"' + f.l + '"' : '(no label)', f.r ? `p${(f.p || 0) + 1} x${Math.round(f.r[0])} y${Math.round(ph(f.p || 0) - f.r[3])} w${Math.round(f.r[2] - f.r[0])} h${Math.round(f.r[3] - f.r[1])}` : '', f.o.slice(0, 12).join(', ')].filter(Boolean).join(' | ')).join('\n')}\n\nReturn a match for each box that should be filled.`;
   try {
@@ -3708,7 +3775,7 @@ async function sheetAiMatch(rsId) {
     const obj = JSON.parse(text), names = new Set(rs.sheet.fields.map(f => f.n));
     let n = 0;
     (obj.matches || []).forEach(m => { if (m && names.has(m.field) && sheetTokValid(String(m.source || ''), srcs)) { rs.sheet.map[m.field] = String(m.source); n++; } });
-    scheduleSave(); renderRulesTab();
+    scheduleSave(); renderRulesTab(); buildCharForm();
     toast(`✦ The Assistant matched ${n} boxes. Check them under Matches.`);
   } catch (e) { const s2 = document.getElementById('sheet-status'); if (s2) s2.textContent = '⚠ ' + (e.message || e); }
   finally { _sheetMatching = false; }
@@ -3737,7 +3804,7 @@ function sheetCardHTML(v) {
     <div class="ai-note" id="sheet-status"></div>
     <label class="sheet-opt"><input type="checkbox" ${s.notesPages ? 'checked' : ''} onchange="sheetToggleNotes(${v.id}, this.checked)"/> Add The Chronicles notes pages after the sheet</label>
     ${s.fields.length ? `<details class="sheet-matches"${_sheetOpen === v.id ? ' open' : ''} ontoggle="sheetToggleOpen(${v.id}, this.open)"><summary>Matches · see each box on the sheet</summary>
-      <div class="ai-note">Click a box on the sheet to find it in the list, or point at a row to see where its box is. Green boxes are matched. “Assistant fills from notes” boxes (skills, gear, weapons…) are filled at export time from the character's notes.</div>
+      <div class="ai-note">Click a box on the sheet to find it in the list, or point at a row to see where its box is. Green boxes are matched. Skills, weapons, armor, gear and other details come from the character's “Skills, weapons, armor &amp; gear” section. “Assistant fills from notes” boxes are filled at export time from the character's notes.</div>
       ${s.laidOut ? '' : '<div class="ai-note">Reading where each box sits and what is printed next to it… (needs an internet connection the first time)</div>'}
       <div class="sheet-tools"><input type="text" id="sheet-q" placeholder="Find a box…" oninput="sheetFilter(document.getElementById('sheet-show').value)"/>
         <select id="sheet-show" onchange="sheetFilter(this.value)"><option value="all">All boxes</option><option value="unset">Not matched</option><option value="set">Matched</option></select></div>
@@ -3837,7 +3904,8 @@ async function sheetEnsureLayout(rsId) {
     // labels can fill in matches the box names could not
     const auto = sheetAutoMatch(rs, rs.sheet.fields);
     Object.entries(auto).forEach(([k, v]) => { if (!rs.sheet.map[k]) rs.sheet.map[k] = v; });
-    scheduleSave(); renderRulesTab();
+    sheetAutoMatchDetails(rs);
+    scheduleSave(); renderRulesTab(); buildCharForm();
   } catch (e) { console.warn('sheet layout', e); }
   finally { _sheetLayoutBusy.delete(rsId); }
 }
@@ -3892,10 +3960,11 @@ function sheetSourceLabel(tok, opts) {
   if ((m = tok.match(/^pip:(hp|maxhp):(\d+)$/))) return `Tick if ${m[1] === 'hp' ? 'current' : 'max'} HP ≥ ${m[2]}`;
   if ((m = tok.match(/^pip:(res|resmax):(.+):(\d+)$/))) return `Tick if ${m[2]} ${m[1] === 'res' ? 'current' : 'max'} ≥ ${m[3]}`;
   if ((m = tok.match(/^cond:(.+)$/))) return `Tick if ${m[1]}`;
+  if (CD_TOK.test(tok)) return cdLabel(tok);
   return tok;
 }
 function sheetTokValid(tok, srcs) {
-  return srcs.some(s => s.v === tok) || /^pip:(hp|maxhp):\d+$/.test(tok) || /^pip:(res|resmax):.+:\d+$/.test(tok) || /^cond:.+/.test(tok);
+  return srcs.some(s => s.v === tok) || /^pip:(hp|maxhp):\d+$/.test(tok) || /^pip:(res|resmax):.+:\d+$/.test(tok) || /^cond:.+/.test(tok) || CD_TOK.test(tok);
 }
 
 // ════════════════════════════════════════════════════
@@ -3903,13 +3972,19 @@ function sheetTokValid(tok, srcs) {
 // ════════════════════════════════════════════════════
 let _importDraft = null, _importBusy = false;
 const IMPORT_SCHEMA = { type: 'object', additionalProperties: false,
-  required: ['name', 'race', 'cls', 'level', 'hp', 'maxhp', 'stats', 'resources', 'conditions', 'notes'],
+  required: ['name', 'race', 'cls', 'level', 'hp', 'maxhp', 'stats', 'resources', 'conditions', 'skills', 'weapons', 'armor', 'abilities', 'gear', 'details', 'notes'],
   properties: {
     name: { type: 'string' }, race: { type: 'string' }, cls: { type: 'string' }, level: { type: 'string' },
     hp: { type: 'integer' }, maxhp: { type: 'integer' },
     stats: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'val', 'mod'], properties: { name: { type: 'string' }, val: { type: 'string' }, mod: { type: 'string' } } } },
     resources: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'cur', 'max'], properties: { name: { type: 'string' }, cur: { type: 'integer' }, max: { type: 'integer' } } } },
     conditions: { type: 'array', items: { type: 'string' } },
+    skills: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'val', 'trained'], properties: { name: { type: 'string' }, val: { type: 'string' }, trained: { type: 'boolean', description: 'true when the skill is marked as trained on the sheet' } } } },
+    weapons: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'damage', 'range', 'grip', 'durability', 'features'], properties: { name: { type: 'string' }, damage: { type: 'string' }, range: { type: 'string' }, grip: { type: 'string' }, durability: { type: 'string' }, features: { type: 'string' } } } },
+    armor: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'rating'], properties: { name: { type: 'string' }, rating: { type: 'string' } } } },
+    abilities: { type: 'array', items: { type: 'string' } },
+    gear: { type: 'array', items: { type: 'string' } },
+    details: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'val'], properties: { name: { type: 'string' }, val: { type: 'string' } } } },
     notes: { type: 'string' }
   } };
 // Every box with what is in it, its printed label and where it sits
@@ -3952,7 +4027,8 @@ async function importSheet(input) {
     if (st) st.textContent = '✦ The Assistant is reading the sheet…';
     const system = 'You read a filled-in tabletop RPG character sheet and turn it into a character for a campaign tool. Use only what is on the sheet. Box names are often generic (Text_12, Checkbox_7), so rely on the printed label next to each box and its position (x and y in points from the top-left; boxes in one row share y). Rows of tick boxes usually track a number such as hit points or willpower: count the ticked ones and decide from how the game uses the row whether they show what is left or what was lost.\n\n'
       + 'Fields: name, race (kin/ancestry), cls (class/profession), level ("1" when the game has no levels), hp and maxhp (hit points or the game\'s equivalent; use the max for both when current is not shown), stats (the main abilities with value and modifier, mod "" when none), resources (other tracked pools such as willpower, mana, luck, with current and max), conditions (only ones marked on the sheet). '
-      + 'notes: everything else on the sheet in markdown, organised with ## headings, for example Skills and Weapon Skills as tables with a Trained column, Weapons as a table, Abilities & Spells, Gear and Inventory, Money, Armor, Appearance, Weakness, Memento. Leave out empty sections. Do not invent anything.';
+      + 'skills: every skill with a value written in or marked as trained (name as printed, val as written, trained true when its mark is ticked). weapons: one entry per weapon or shield row, columns as printed ("" when a column is missing). armor: armor, helmet and shields with their rating. abilities: abilities, heroic abilities, talents and spells, one per entry. gear: inventory and equipment, one item per entry. details: other filled boxes such as money (Gold, Silver, Copper), Age, Appearance, Weakness, Memento, Movement, Damage Bonus, with the printed label as name. '
+      + 'notes: only what none of the fields above hold, in markdown. Often this is empty. Do not invent anything.';
     const rsHint = rs ? `\n\nThis campaign uses the rule set "${rs.name}". Use these names where they fit: abilities ${(rs.abilities || []).map(a => a.abbr).join(', ') || '-'}; ${rs.hp_name || 'Hit Points'} for hp; resources ${(rs.resources || []).map(r => r.name).join(', ') || '-'}; conditions ${(rs.conditions || []).map(c => c.name).join(', ') || '-'}.` : '';
     const prompt = () => `Sheet file: ${file.name}${rsHint}\n\nBoxes on the sheet (name | type | printed label nearby | position | value):\n${filled.map(b => [b.n, b.t, b.l ? '"' + b.l + '"' : '(no label)', b.pos ? `p${b.pos.p + 1} x${b.pos.x} y${b.pos.y}` : '', b.v].join(' | ')).join('\n') || '(no fillable boxes: read the attached PDF)'}`;
     const obj = JSON.parse(await AI[prov].structured(system, prompt, IMPORT_SCHEMA, 16000, { allRules: '', whole, skipped: [] }));
@@ -3962,6 +4038,10 @@ async function importSheet(input) {
     const sh = rs && rs.sheet, names = sh ? new Set(sh.fields.map(f => f.n)) : null;
     if (sh && boxes.length && boxes.filter(b => names.has(b.n)).length >= boxes.length * 0.6) {
       const vals = {};
+      // boxes linked to skills, weapons, gear… are copied exactly as written
+      boxes.forEach(b => { const tok = sh.map[b.n]; if (names.has(b.n) && tok && CD_TOK.test(tok) && b.t === 'text' && b.v.trim()) cdWrite(_importDraft, tok, b.v.trim(), rs); });
+      boxes.forEach(b => { const tok = sh.map[b.n]; if (names.has(b.n) && /^x?skilltick:/.test(tok || '') && b.t === 'tick') cdWrite(_importDraft, tok, b.v === 'ticked', rs); });
+      cdNorm(_importDraft); _importDraft.gear = _importDraft.gear.filter(Boolean); _importDraft.abilities = _importDraft.abilities.filter(Boolean);
       boxes.forEach(b => {
         const tok = sh.map[b.n]; if (!names.has(b.n) || (tok && tok !== 'ai')) return;
         if (b.t === 'tick') { if (b.v === 'ticked') vals[b.n] = true; }
@@ -3984,6 +4064,7 @@ function importNormalize(o, fileName) {
     stats: (Array.isArray(o.stats) ? o.stats : []).filter(s => s && str(s.name)).map(s => ({ name: str(s.name).slice(0, 12), val: str(s.val), mod: str(s.mod) })),
     resources: (Array.isArray(o.resources) ? o.resources : []).filter(r => r && str(r.name)).map(r => ({ name: str(r.name), max: Math.max(0, int(r.max, 0)), cur: Math.max(0, int(r.cur, int(r.max, 0))) })),
     conditions: (Array.isArray(o.conditions) ? o.conditions : []).map(str).filter(Boolean),
+    ...cdNorm({ skills: o.skills, weapons: o.weapons, armor: o.armor, abilities: o.abilities, gear: o.gear, extra: o.details }),
     notes: str(o.notes)
   };
 }
@@ -3998,7 +4079,8 @@ function importRenderReview() {
     ${d.stats.length ? `<div class="import-stats">${d.stats.map(s => `<span><em>${esc(s.name)}</em> ${esc(s.val)}${s.mod ? ' (' + esc(s.mod) + ')' : ''}</span>`).join('')}</div>` : ''}
     ${d.resources.length ? `<div class="import-line">${d.resources.map(r => `${esc(r.name)} ${r.cur}/${r.max}`).join(' · ')}</div>` : ''}
     ${d.conditions.length ? `<div class="import-line">Conditions: ${d.conditions.map(esc).join(', ')}</div>` : ''}
-    ${d.sheetVals ? `<div class="import-line">✦ ${Object.keys(d.sheetVals).length} more boxes from your ${esc(RS() ? RS().name : '')} sheet are kept as written (open 📝 Fill in sheet to see them).</div>` : ''}
+    ${(() => { const bits = [[d.skills.length, 'skills'], [d.weapons.length, 'weapons'], [d.armor.length, 'armor'], [d.abilities.length, 'abilities'], [d.gear.length, 'gear items'], [d.extra.length, 'other details']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]); return bits.length ? `<div class="import-line">Also read: ${bits.join(' · ')}</div>` : ''; })()}
+    ${d.sheetVals && Object.keys(d.sheetVals).length ? `<div class="import-line">✦ ${Object.keys(d.sheetVals).length} more boxes from your ${esc(RS() ? RS().name : '')} sheet are kept as written (open 📝 Fill in sheet to see them).</div>` : ''}
     ${d.notes ? `<details class="import-notes"><summary>Notes the Assistant wrote (${d.notes.split(/\s+/).length} words)</summary><div class="entry-body">${mdParse(d.notes)}</div></details>` : ''}
     <div class="ai-note">The Assistant can misread a box. You can fix anything with Edit after saving.</div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem">
@@ -4026,14 +4108,293 @@ function importSave(updateId) {
 function importDiscard() { _importDraft = null; importRenderReview(); }
 
 // ════════════════════════════════════════════════════
+// CHARACTER DETAILS: skills, weapons, armor, abilities, gear and other details.
+// Kept on the character, shown on the card and in exports, and linked to the boxes of a game's own sheet
+// ════════════════════════════════════════════════════
+const CD_WF = [['name', 'Weapon'], ['damage', 'Damage'], ['range', 'Range'], ['grip', 'Grip'], ['durability', 'Durability'], ['features', 'Features']];
+const cdN = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function cdNorm(c) {
+  const s = v => v == null ? '' : String(v);
+  const objs = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object');
+  c.skills = objs(c.skills).map(x => ({ name: s(x.name), val: s(x.val), trained: !!x.trained })).filter(x => x.name || x.val || x.trained);
+  c.weapons = objs(c.weapons).map(x => Object.fromEntries(CD_WF.map(([k]) => [k, s(x[k])]))).filter(x => CD_WF.some(([k]) => x[k]));
+  c.armor = objs(c.armor).map(x => ({ name: s(x.name), rating: s(x.rating) })).filter(x => x.name || x.rating);
+  c.gear = (Array.isArray(c.gear) ? c.gear : typeof c.gear === 'string' ? c.gear.split('\n') : []).map(s);
+  c.abilities = (Array.isArray(c.abilities) ? c.abilities : typeof c.abilities === 'string' ? c.abilities.split('\n') : []).map(s);
+  c.extra = objs(c.extra).map(x => ({ name: s(x.name), val: s(x.val) })).filter(x => x.name || x.val);
+  return c;
+}
+function cdRuleSet(c) { return (c && c.ruleSet && [...ruleSets].reverse().find(r => r.name === c.ruleSet)) || RS(); }
+// Skill names the game prints on its sheet (and the ones the rule set lists)
+function rsSheetSkills(rs) { return rs && rs.sheet ? rs.sheet.fields.map(f => rs.sheet.map[f.n]).filter(t => t && t.startsWith('skill:')).map(t => t.slice(6)) : []; }
+function rsSkillNames(rs) {
+  if (!rs) return [];
+  const out = [], seen = new Set();
+  [...(rs.skills || []).map(s => s.name), ...rsSheetSkills(rs)].forEach(n => { const k = cdN(n); if (n && !seen.has(k)) { seen.add(k); out.push(n); } });
+  return out;
+}
+function rsExtraNames(rs) {
+  if (!rs || !rs.sheet) return [];
+  return [...new Set(rs.sheet.fields.map(f => rs.sheet.map[f.n]).filter(t => /^extra:[^:]+$/.test(t || '')).map(t => t.slice(6)))];
+}
+
+// ── the form (Add Character and Edit) ──
+function cdRow(kind, o) {
+  o = o || {};
+  const i = (cls, v, ph, w) => `<input type="text" class="${cls}" value="${esc(v || '')}" placeholder="${esc(ph)}"${w ? ` style="${w}"` : ''}/>`;
+  if (kind === 'skills') return `<div class="cd-row cd-skill"><label class="cd-t" title="Trained / marked (ticks the box on the sheet)"><input type="checkbox"${o.trained ? ' checked' : ''}/></label>${i('cd-a', o.name, 'Skill')}${i('cd-b', o.val, 'Value', 'text-align:center')}</div>`;
+  if (kind === 'armor') return `<div class="cd-row cd-armor">${i('cd-a', o.name, o.ph || 'Armor, helmet or shield')}${i('cd-b', o.rating, 'Rating', 'text-align:center')}</div>`;
+  if (kind === 'extra') return `<div class="cd-row cd-extra">${i('cd-a', o.name, 'Detail (e.g. Gold, Age)')}${i('cd-b', o.val, 'Value')}</div>`;
+  if (kind === 'weapons') return `<div class="cd-row cd-weapon">${CD_WF.map(([k, l]) => i('cd-w', o[k], l)).join('')}</div>`;
+  return '';
+}
+function cdAdd(btn, kind) { const box = btn.closest('.cd-sec').querySelector('.cd-rows'); box.insertAdjacentHTML('beforeend', cdRow(kind)); const n = box.lastElementChild.querySelector('input'); if (n) n.focus(); }
+function charDetailsHTML(c, rs, open) {
+  c = cdNorm({ ...(c || {}) });
+  const names = rsSkillNames(rs), mine = c.skills.slice();
+  const skills = names.map(n => { const k = mine.findIndex(s => cdN(s.name) === cdN(n)); const m = k >= 0 ? mine.splice(k, 1)[0] : {}; return { name: n, val: m.val || '', trained: !!m.trained }; }).concat(mine);
+  if (!skills.length) skills.push({}, {}, {});
+  const weapons = c.weapons.length ? c.weapons : [{}, {}];
+  const armor = c.armor.length ? c.armor : [{ ph: 'Armor' }, { ph: 'Helmet or shield' }];
+  const exNames = rsExtraNames(rs), exMine = c.extra.slice();
+  const extra = exNames.map(n => { const k = exMine.findIndex(x => cdN(x.name) === cdN(n)); return { name: n, val: k >= 0 ? exMine.splice(k, 1)[0].val : '' }; }).concat(exMine);
+  if (!extra.length) extra.push({}, {});
+  const sec = (title, kind, rows, hint) => `<div class="cd-sec cd-sec-${kind}"><div class="cd-h">${title}<button type="button" class="btn btn-ghost cd-add" onclick="cdAdd(this,'${kind}')">+ Add</button></div>${hint ? `<div class="cd-hint">${hint}</div>` : ''}<div class="cd-rows cd-${kind}s" data-cd="${kind}">${rows.map(r => cdRow(kind, r)).join('')}</div></div>`;
+  const filled = c.skills.length + c.weapons.length + c.armor.length + c.extra.length + c.gear.filter(Boolean).length + c.abilities.filter(Boolean).length;
+  return `<details class="cd-wrap"${open || filled ? ' open' : ''}><summary>Skills, weapons, armor &amp; gear${filled ? '' : ' <span class="cd-sum-hint">(fills the game\'s own sheet when you print)</span>'}</summary>
+    ${sec('Skills', 'skills', skills, (names.length ? `Skills from ${esc(rs.name)}. Leave a value empty if the character doesn't have it. ` : '') + 'Tick the box for a trained or marked skill.')}
+    ${sec('Weapons', 'weapons', weapons)}
+    ${sec('Armor', 'armor', armor)}
+    <div class="cd-sec cd-two">
+      <div><div class="cd-h">Abilities &amp; spells</div><textarea class="cd-abilities" placeholder="One per line">${esc(c.abilities.filter(Boolean).join('\n'))}</textarea></div>
+      <div><div class="cd-h">Gear &amp; inventory</div><textarea class="cd-gear" placeholder="One item per line">${esc(c.gear.filter(Boolean).join('\n'))}</textarea></div>
+    </div>
+    ${sec('Other details', 'extra', extra, exNames.length ? 'Other boxes on your character sheet, such as money, age or appearance.' : 'Anything else the sheet asks for, such as money, age or appearance.')}
+  </details>`;
+}
+function readCharDetails(root, rs) {
+  if (!root) return {};
+  const rows = (kind, f) => [...root.querySelectorAll(`[data-cd="${kind}"] .cd-row`)].map(f);
+  const v = el => el ? el.value.trim() : '';
+  const lines = sel => v(root.querySelector(sel)).split('\n').map(x => x.trim()).filter(Boolean);
+  return cdNorm({
+    skills: rows('skills', r => ({ name: v(r.querySelector('.cd-a')), val: v(r.querySelector('.cd-b')), trained: !!(r.querySelector('.cd-t input') || {}).checked })).filter(x => x.val || (x.trained && x.name) || (x.name && !rsSkillNames(rs || RS()).some(n => cdN(n) === cdN(x.name)))),
+    weapons: rows('weapons', r => { const ins = r.querySelectorAll('.cd-w'); return Object.fromEntries(CD_WF.map(([k], j) => [k, v(ins[j])])); }),
+    armor: rows('armor', r => ({ name: v(r.querySelector('.cd-a')), rating: v(r.querySelector('.cd-b')) })),
+    abilities: lines('.cd-abilities'), gear: lines('.cd-gear'),
+    extra: rows('extra', r => ({ name: v(r.querySelector('.cd-a')), val: v(r.querySelector('.cd-b')) })).filter(x => x.val)
+  });
+}
+
+// ── on the card and in exports ──
+function charDetailsView(c) {
+  cdNorm(c);
+  const sk = c.skills.filter(s => s.val !== '' || s.name);
+  const parts = [];
+  if (sk.length) parts.push(`<div class="cd-v-skills"><div class="cd-v-h">Skills</div><div class="cd-chips">${sk.map(s => `<span${s.trained ? ' class="cd-trained" title="Trained"' : ''}>${s.trained ? '◆ ' : ''}<em>${esc(s.name)}</em> ${esc(s.val)}</span>`).join('')}</div></div>`);
+  if (c.weapons.length) {
+    const cols = CD_WF.filter(([k]) => c.weapons.some(w => w[k]));
+    parts.push(`<div class="cd-v-h">Weapons</div><table class="cd-table"><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${c.weapons.map(w => `<tr>${cols.map(([k]) => `<td>${esc(w[k])}</td>`).join('')}</tr>`).join('')}</table>`);
+  }
+  if (c.armor.length) parts.push(`<div class="cd-v-h">Armor</div><div class="cd-chips">${c.armor.map(a => `<span>${esc(a.name)}${a.rating ? ` <em>${esc(a.rating)}</em>` : ''}</span>`).join('')}</div>`);
+  const ab = c.abilities.filter(Boolean), gr = c.gear.filter(Boolean);
+  if (ab.length) parts.push(`<div class="cd-v-h">Abilities &amp; spells</div><div class="cd-list">${ab.map(esc).join(' · ')}</div>`);
+  if (gr.length) parts.push(`<div class="cd-v-h">Gear</div><div class="cd-list">${gr.map(esc).join(' · ')}</div>`);
+  if (c.extra.length) parts.push(`<div class="cd-chips cd-extra-v">${c.extra.map(x => `<span><em>${esc(x.name)}</em> ${esc(x.val)}</span>`).join('')}</div>`);
+  return parts.length ? `<div class="cd-view">${parts.join('')}</div>` : '';
+}
+function charDetailsMD(c) {
+  cdNorm(c);
+  const cell = s => String(s || '').replace(/\|/g, '/').replace(/\n/g, ' ');
+  const out = [];
+  const sk = c.skills.filter(s => s.name);
+  if (sk.length) { const tr = sk.some(s => s.trained); out.push('## Skills\n\n| Skill | Value |' + (tr ? ' Trained |' : '') + '\n|---|---|' + (tr ? '---|' : '') + '\n' + sk.map(s => `| ${cell(s.name)} | ${cell(s.val)} |` + (tr ? (s.trained ? ' Yes |' : ' |') : '')).join('\n')); }
+  if (c.weapons.length) { const cols = CD_WF.filter(([k]) => c.weapons.some(w => w[k])); out.push('## Weapons\n\n| ' + cols.map(x => x[1]).join(' | ') + ' |\n|' + cols.map(() => '---').join('|') + '|\n' + c.weapons.map(w => '| ' + cols.map(([k]) => cell(w[k])).join(' | ') + ' |').join('\n')); }
+  if (c.armor.length) out.push('## Armor\n\n' + c.armor.map(a => `- ${a.name}${a.rating ? ' (' + a.rating + ')' : ''}`).join('\n'));
+  const ab = c.abilities.filter(Boolean), gr = c.gear.filter(Boolean);
+  if (ab.length) out.push('## Abilities & Spells\n\n' + ab.map(x => '- ' + x).join('\n'));
+  if (gr.length) out.push('## Gear\n\n' + gr.map(x => '- ' + x).join('\n'));
+  if (c.extra.length) out.push('## Other Details\n\n' + c.extra.map(x => `- **${x.name}:** ${x.val}`).join('\n'));
+  return out.join('\n\n');
+}
+function charDetailsData(c) { cdNorm(c); return { skills: c.skills, weapons: c.weapons, armor: c.armor, abilities: c.abilities.filter(Boolean), gear: c.gear.filter(Boolean), details: c.extra }; }
+
+// ── linking details to sheet boxes ──
+const CD_TOK = /^(skill:.+|skilltick:.+|xskill:\d+:(name|val)|xskilltick:\d+|weapon:\d+:(name|damage|range|grip|durability|features)|armor:\d+:(name|rating)|gear:\d+|ability:\d+|gear|abilities|extra:[^:]+(:\d+)?)$/;
+function cdXSkills(c, rs) { const printed = new Set(rsSheetSkills(rs).map(cdN)); return (c.skills || []).filter(s => !printed.has(cdN(s.name))); }
+function cdValue(tok, c, rs) {
+  cdNorm(c);
+  const p = tok.split(':'), n = +p[1] - 1;
+  switch (p[0]) {
+    case 'skill': { const s = c.skills.find(x => cdN(x.name) === cdN(tok.slice(6))); return s ? s.val : ''; }
+    case 'skilltick': { const s = c.skills.find(x => cdN(x.name) === cdN(tok.slice(10))); return s && s.trained ? 'yes' : 'no'; }
+    case 'xskill': { const s = cdXSkills(c, rs)[n]; return s ? s[p[2]] : ''; }
+    case 'xskilltick': { const s = cdXSkills(c, rs)[n]; return s && s.trained ? 'yes' : 'no'; }
+    case 'weapon': return (c.weapons[n] || {})[p[2]] || '';
+    case 'armor': return (c.armor[n] || {})[p[2]] || '';
+    case 'gear': return p.length > 1 ? c.gear.filter(Boolean)[n] || '' : c.gear.filter(Boolean).join('\n');
+    case 'ability': return c.abilities.filter(Boolean)[n] || '';
+    case 'abilities': return c.abilities.filter(Boolean).join('\n');
+    case 'extra': {
+      const x = c.extra.find(e => cdN(e.name) === cdN(p[1])); if (!x) return '';
+      const k = (+p[2] || 1) - 1, total = cdExtraCount(rs, p[1]);
+      const ls = String(x.val).split('\n');
+      if (total <= 1) return x.val;
+      return k < total - 1 ? (ls[k] || '') : ls.slice(k).join(' ');
+    }
+  }
+  return '';
+}
+function cdWrite(c, tok, v, rs) {
+  cdNorm(c);
+  const p = tok.split(':'), n = +p[1] - 1;
+  const at = (arr, i, mk) => { while (arr.length <= i) arr.push(mk()); return arr[i]; };
+  switch (p[0]) {
+    case 'skill': { const name = tok.slice(6); let s = c.skills.find(x => cdN(x.name) === cdN(name)); if (!s) { s = { name, val: '' }; c.skills.push(s); } s.val = v; break; }
+    case 'xskill': { const xs = cdXSkills(c, rs); let s = xs[n]; if (!s) { for (let i = xs.length; i <= n; i++) { s = { name: '', val: '' }; c.skills.push(s); } } s[p[2]] = v; break; }
+    case 'skilltick': { const name = tok.slice(10); let s = c.skills.find(x => cdN(x.name) === cdN(name)); if (!s) { s = { name, val: '' }; c.skills.push(s); } s.trained = v === true || v === 'yes'; break; }
+    case 'xskilltick': { const xs = cdXSkills(c, rs); let s = xs[n]; if (!s) { for (let i = xs.length; i <= n; i++) { s = { name: '', val: '' }; c.skills.push(s); } } s.trained = v === true || v === 'yes'; break; }
+    case 'weapon': at(c.weapons, n, () => Object.fromEntries(CD_WF.map(([k]) => [k, ''])))[p[2]] = v; break;
+    case 'armor': at(c.armor, n, () => ({ name: '', rating: '' }))[p[2]] = v; break;
+    case 'gear': if (p.length > 1) { c.gear = c.gear.filter(Boolean); while (c.gear.length <= n) c.gear.push(''); c.gear[n] = v; } else c.gear = v.split('\n'); break;
+    case 'ability': c.abilities = c.abilities.filter(Boolean); while (c.abilities.length <= n) c.abilities.push(''); c.abilities[n] = v; break;
+    case 'abilities': c.abilities = v.split('\n'); break;
+    case 'extra': {
+      let x = c.extra.find(e => cdN(e.name) === cdN(p[1])); if (!x) { x = { name: p[1], val: '' }; c.extra.push(x); }
+      const total = cdExtraCount(rs, p[1]);
+      if (total <= 1) x.val = v; else { const ls = String(x.val).split('\n'); while (ls.length < total) ls.push(''); ls[(+p[2] || 1) - 1] = v.replace(/\n/g, ' '); x.val = ls.join('\n').replace(/\n+$/, ''); }
+      break;
+    }
+  }
+}
+function cdExtraCount(rs, name) { if (!rs || !rs.sheet) return 1; return Math.max(1, rs.sheet.fields.filter(f => { const t = rs.sheet.map[f.n] || ''; return t === 'extra:' + name || t.startsWith('extra:' + name + ':'); }).length); }
+function cdLabel(tok) {
+  const p = tok.split(':'), wl = Object.fromEntries(CD_WF);
+  switch (p[0]) {
+    case 'skill': return 'Skill: ' + tok.slice(6);
+    case 'skilltick': return 'Tick if trained: ' + tok.slice(10);
+    case 'xskilltick': return `Tick if other skill ${p[1]} is trained`;
+    case 'xskill': return `Other skill ${p[1]}: ${p[2] === 'name' ? 'name' : 'value'}`;
+    case 'weapon': return `Weapon ${p[1]}: ${(wl[p[2]] || p[2]).toLowerCase()}`;
+    case 'armor': return `Armor ${p[1]}: ${p[2]}`;
+    case 'gear': return p.length > 1 ? 'Gear line ' + p[1] : 'Gear (whole list)';
+    case 'ability': return 'Ability / spell line ' + p[1];
+    case 'abilities': return 'Abilities & spells (whole list)';
+    case 'extra': return 'Detail: ' + p[1] + (p[2] ? ' (line ' + p[2] + ')' : '');
+  }
+  return tok;
+}
+function cdSources(rs) {
+  const out = [];
+  rsSkillNames(rs).forEach(n => out.push({ v: 'skill:' + n, l: 'Skill: ' + n }));
+  rsSkillNames(rs).forEach(n => out.push({ v: 'skilltick:' + n, l: 'Tick if trained: ' + n }));
+  for (let i = 1; i <= 8; i++) out.push({ v: 'xskilltick:' + i, l: cdLabel('xskilltick:' + i) });
+  for (let i = 1; i <= 8; i++) { out.push({ v: `xskill:${i}:name`, l: cdLabel(`xskill:${i}:name`) }); out.push({ v: `xskill:${i}:val`, l: cdLabel(`xskill:${i}:val`) }); }
+  for (let i = 1; i <= 5; i++) CD_WF.forEach(([k]) => out.push({ v: `weapon:${i}:${k}`, l: cdLabel(`weapon:${i}:${k}`) }));
+  for (let i = 1; i <= 3; i++) ['name', 'rating'].forEach(k => out.push({ v: `armor:${i}:${k}`, l: cdLabel(`armor:${i}:${k}`) }));
+  for (let i = 1; i <= 14; i++) out.push({ v: 'ability:' + i, l: cdLabel('ability:' + i) });
+  out.push({ v: 'abilities', l: cdLabel('abilities') });
+  for (let i = 1; i <= 14; i++) out.push({ v: 'gear:' + i, l: cdLabel('gear:' + i) });
+  out.push({ v: 'gear', l: cdLabel('gear') });
+  const ex = new Set(rsExtraNames(rs));
+  characters.filter(c => rs && c.ruleSet === rs.name).forEach(c => (c.extra || []).forEach(x => x.name && ex.add(x.name)));
+  ex.forEach(n => out.push({ v: 'extra:' + n, l: 'Detail: ' + n }));
+  return out;
+}
+// The tick box just left of each skill's value box marks a trained skill
+function sheetAutoMatchTicks(rs) {
+  const s = rs && rs.sheet; if (!s || !s.fields.length) return 0;
+  let n = 0;
+  const free = f => f.t === 'check' && f.r && !s.map[f.n];
+  s.fields.forEach(f => {
+    const tok = s.map[f.n] || ''; let tick = '';
+    if (tok.startsWith('skill:')) tick = 'skilltick:' + tok.slice(6);
+    else if (/^xskill:\d+:val$/.test(tok)) tick = 'xskilltick:' + tok.split(':')[1];
+    if (!tick || !f.r || Object.values(s.map).includes(tick)) return;
+    const cy = (f.r[1] + f.r[3]) / 2;
+    const near = s.fields.filter(b => free(b) && b.p === f.p && b.r[2] <= f.r[0] + 2 && f.r[0] - b.r[2] < 16 && Math.abs((b.r[1] + b.r[3]) / 2 - cy) < 6)
+      .sort((a, b) => b.r[2] - a.r[2])[0];
+    if (near) { s.map[near.n] = tick; n++; }
+  });
+  s.dv = 2;
+  return n;
+}
+// Finds skills, weapon rows, inventory lines and other labelled boxes from the printed words. Only fills boxes that are not matched yet (or left to the Assistant)
+function sheetAutoMatchDetails(rs) {
+  const s = rs && rs.sheet; if (!s || !s.fields.length) return 0;
+  const free = f => f.t === 'text' && f.r && (!s.map[f.n] || s.map[f.n] === 'ai');
+  const W = f => f.r[2] - f.r[0], H = f => f.r[3] - f.r[1];
+  let n = 0;
+  const set = (f, tok) => { s.map[f.n] = tok; n++; };
+  const abbrs = new Set((rs.abilities || []).map(a => String(a.abbr || '').toUpperCase()).filter(Boolean));
+  const known = new Map((rs.skills || []).map(x => [cdN(x.name), x.name]));
+  // skill values: a small box next to "Skill name (ABL)"
+  const seen = new Set(Object.values(s.map).filter(t => t.startsWith('skill:')).map(t => cdN(t.slice(6))));
+  s.fields.forEach(f => {
+    if (!free(f) || W(f) > 60) return;
+    const m = String(f.l || '').match(/^(.+?)\s*\(([A-Za-z]{2,4})\)\s*$/); if (!m) return;
+    if (abbrs.size && !abbrs.has(m[2].toUpperCase())) return;
+    const k = cdN(m[1]); if (seen.has(k)) return;
+    // rejoin letters the PDF split apart ("Myt hs" → "Myths")
+    const fixed = m[1].trim().replace(/\b([A-Za-z]{2,}) ([a-z]{1,2})\b/g, (x, a, b) => /^(of|to|in|on|at|by|an|or|as|is|a)$/.test(b) ? x : a + b);
+    seen.add(k); set(f, 'skill:' + (known.get(k) || fixed));
+  });
+  // columns of boxes under one heading: rows 1, 2, 3…
+  const column = (seed, tok) => {
+    const same = s.fields.filter(f => free(f) && f.p === seed.p && Math.abs(f.r[0] - seed.r[0]) <= 4 && Math.abs(W(f) - W(seed)) <= 6).sort((a, b) => b.r[3] - a.r[3]);
+    let i = same.indexOf(seed), lo = i, hi = i;
+    while (lo > 0 && same[lo - 1].r[3] - same[lo].r[3] <= H(seed) * 2.6) lo--;
+    while (hi < same.length - 1 && same[hi].r[3] - same[hi + 1].r[3] <= H(seed) * 2.6) hi++;
+    same.slice(lo, hi + 1).forEach((f, j) => set(f, tok(j + 1)));
+  };
+  const seeds = [
+    [/^weapons?\b|^weapon\s*\/|^attacks?$/i, () => j => `weapon:${j}:name`],
+    [/^grip$|^hands?$/i, () => j => `weapon:${j}:grip`],
+    [/^range$/i, () => j => `weapon:${j}:range`],
+    [/^damage$|^dmg$/i, () => j => `weapon:${j}:damage`],
+    [/durab|^bility$/i, () => j => `weapon:${j}:durability`],
+    [/^features?$|^propert|^special$/i, () => j => `weapon:${j}:features`],
+    [/secondary skill|other skill|additional skill/i, f => W(f) < 40 ? (j => `xskill:${j}:val`) : (j => `xskill:${j}:name`)],
+    [/abilit|spells?\b|talents?|^feats?\b|powers?$/i, () => j => 'ability:' + j],
+    [/inventory|^gear$|equipment|^items$/i, () => j => 'gear:' + j]
+  ];
+  seeds.forEach(([re, mk]) => { let f; while ((f = s.fields.find(x => free(x) && re.test(String(x.l || '').trim())))) column(f, mk(f)); });
+  // a column of boxes numbered 1, 2, 3… is the inventory
+  if (!Object.values(s.map).some(t => /^gear/.test(t))) {
+    const one = s.fields.find(f => free(f) && String(f.l).trim() === '1');
+    if (one) { const two = s.fields.find(f => free(f) && String(f.l).trim() === '2' && Math.abs(f.r[0] - one.r[0]) <= 4); if (two) column(one, j => 'gear:' + j); }
+  }
+  // armor
+  s.fields.forEach(f => {
+    if (!free(f)) return;
+    const l = String(f.l || '').trim();
+    if (/^armou?r( rating)?$/i.test(l)) set(f, W(f) < 40 ? 'armor:1:rating' : 'armor:1:name');
+    else if (/^(helmet|shield)$/i.test(l)) set(f, W(f) < 40 ? 'armor:2:rating' : 'armor:2:name');
+  });
+  // any other labelled box becomes a named detail (Gold, Age, Appearance…)
+  const nice = l => /[a-z]/.test(l) ? l : l.toLowerCase().replace(/\b[a-z]+/g, w => w.length <= 3 && /^(str|con|agl|dex|int|wis|cha|wil|pow|siz|edu|app)$/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
+  const count = {};
+  s.fields.forEach(f => {
+    if (!free(f)) return;
+    const l = String(f.l || '').replace(/[:.]+$/, '').trim();
+    if (l.length < 3 || /^\d+$/.test(l) || /\([A-Za-z]{2,4}\)$/.test(l) || !/[a-z]{3}/i.test(l)) return;
+    const name = nice(l).replace(/:/g, ' ');
+    count[name] = (count[name] || 0) + 1;
+    set(f, 'extra:' + name + (count[name] > 1 ? ':' + count[name] : ''));
+  });
+  return n + sheetAutoMatchTicks(rs);
+}
+
+// ════════════════════════════════════════════════════
 // FILL IN THE SHEET: the game's sheet on screen, with a box to type in for every field.
 // Values the character already has (name, stats, HP…) edit the character; everything else is kept in c.sheetVals
 // ════════════════════════════════════════════════════
 let sfState = { charId: null, rsId: null, page: 0, zoom: 1 };
 function sfRuleSet(c) { return [...ruleSets].reverse().find(r => r.name === c.ruleSet && r.sheet && r.sheet.fields.length) || null; }
 // Which character value a matched box edits directly (null = the box keeps its own value)
-function sfEditable(tok) { return /^(name|race|cls|level|hp|maxhp|stat:.+|mod:.+|rescur:.+|resmax:.+)$/.test(tok || ''); }
-function sfWrite(c, tok, v) {
+function sfEditable(tok) { return /^(name|race|cls|level|hp|maxhp|stat:.+|mod:.+|rescur:.+|resmax:.+)$/.test(tok || '') || CD_TOK.test(tok || ''); }
+function sfWrite(c, tok, v, rs) {
+  if (CD_TOK.test(tok)) { cdWrite(c, tok, v, rs); return; }
   const [k, ...rest] = tok.split(':'), arg = rest.join(':');
   const num = x => Math.max(0, parseInt(x) || 0);
   if (k === 'name') c.name = v || c.name; else if (k === 'race') c.race = v || '—'; else if (k === 'cls') c.cls = v || '—'; else if (k === 'level') c.level = v || '1';
@@ -4092,8 +4453,8 @@ async function sfRender() {
       const tip = esc((f.l || f.n) + (tok && !own ? ' · from the character: ' + sheetSourceLabel(tok, sheetSources(rs)) : ''));
       const cur = own ? vals[f.n] : sheetValue(tok, c, rs);
       if (f.t === 'check') {
-        const on = own ? !!vals[f.n] : cur === 'yes';
-        return `<button class="sf-check${on ? ' on' : ''}${own ? '' : ' auto'}" style="${style}" title="${tip}${own ? '' : ' (change it on the character)'}" ${own ? `onclick="sfToggle(${i}, this)"` : 'disabled'}>${on ? '✕' : ''}</button>`;
+        const on = own ? !!vals[f.n] : cur === 'yes', tickEd = /^x?skilltick:/.test(tok);
+        return `<button class="sf-check${on ? ' on' : ''}${own || tickEd ? '' : ' auto'}" style="${style}" title="${tip}${own || tickEd ? '' : ' (change it on the character)'}" ${own || tickEd ? `onclick="sfToggle(${i}, this)"` : 'disabled'}>${on ? '✕' : ''}</button>`;
       }
       if (f.t === 'choice' || f.t === 'radio') return `<select class="sf-in${own ? '' : ' auto'}" style="${style}" title="${tip}" onchange="sfSet(${i}, this.value)"><option value=""></option>${f.o.map(o => `<option${String(cur || '') === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
       const ro = !own && !sfEditable(tok);
@@ -4108,14 +4469,20 @@ async function sfRender() {
 function sfSet(i, v) {
   const c = characters.find(x => x.id === sfState.charId), rs = ruleSets.find(r => r.id === sfState.rsId); if (!c || !rs) return;
   const f = rs.sheet.fields[i], tok = rs.sheet.map[f.n] || '';
-  if (sfEditable(tok)) sfWrite(c, tok, v);
+  if (sfEditable(tok)) sfWrite(c, tok, v, rs);
   else { c.sheetVals = c.sheetVals || {}; if (v === '' || v == null) delete c.sheetVals[f.n]; else c.sheetVals[f.n] = v; }
   c.updatedAt = Date.now(); scheduleSave();
   if (/^name$/.test(tok)) document.getElementById('sf-title').textContent = c.name + ' · ' + rs.sheet.name.replace(/\.pdf$/i, '');
 }
 function sfToggle(i, btn) {
   const c = characters.find(x => x.id === sfState.charId), rs = ruleSets.find(r => r.id === sfState.rsId); if (!c || !rs) return;
-  const f = rs.sheet.fields[i]; c.sheetVals = c.sheetVals || {};
+  const f = rs.sheet.fields[i], tok = rs.sheet.map[f.n] || '';
+  if (/^x?skilltick:/.test(tok)) {
+    const on = sheetValue(tok, c, rs) !== 'yes'; cdWrite(c, tok, on, rs);
+    btn.classList.toggle('on', on); btn.textContent = on ? '✕' : '';
+    c.updatedAt = Date.now(); scheduleSave(); return;
+  }
+  c.sheetVals = c.sheetVals || {};
   if (c.sheetVals[f.n]) delete c.sheetVals[f.n]; else c.sheetVals[f.n] = true;
   btn.classList.toggle('on', !!c.sheetVals[f.n]); btn.textContent = c.sheetVals[f.n] ? '✕' : '';
   c.updatedAt = Date.now(); scheduleSave();
@@ -4128,7 +4495,7 @@ async function sheetAiValues(rs, c) {
   if (!fields.length || aiNotReady()) return {};
   const schema = { type: 'object', properties: { values: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, value: { type: 'string' } }, required: ['field', 'value'], additionalProperties: false } } }, required: ['values'], additionalProperties: false };
   const system = 'You fill in boxes on a tabletop RPG character sheet from the character data you are given. Use only information in the data; leave out boxes the data says nothing about. Keep values short enough for a sheet box. For checkbox boxes answer "yes" or "no". For list or choice boxes answer with one of the listed options.';
-  const data = { name: c.name, race: c.race, class: c.cls, level: c.level, hp: c.hp + '/' + c.maxhp, stats: c.stats, resources: c.resources, conditions: c.conditions, notes: c.notes };
+  const data = { name: c.name, race: c.race, class: c.cls, level: c.level, hp: c.hp + '/' + c.maxhp, stats: c.stats, resources: c.resources, conditions: c.conditions, notes: c.notes, ...charDetailsData(c) };
   const prompt = () => `Game: ${rs.name}\n\nCharacter data:\n${JSON.stringify(data, null, 1)}\n\nBoxes to fill (name | type | printed label nearby | options):\n${fields.map(f => [f.n, f.t, f.l ? '"' + f.l + '"' : '(no label)', f.o.join(', ')].filter(Boolean).join(' | ')).join('\n')}`;
   try {
     const obj = JSON.parse(await AI[aiProvider()].structured(system, prompt, schema, 16000, { allRules: '', whole: [], skipped: [] }));
@@ -4476,10 +4843,11 @@ function normalizeRuleSet(o) {
   o = o && typeof o === 'object' ? o : {};
   const arr = (a, f) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(f);
   const str = v => v == null ? '' : String(v);
-  return {
+  const out = {
     id: Number(o.id) || newId(), createdAt: Number(o.createdAt) || Date.now(), updatedAt: Number(o.updatedAt) || Date.now(),
     name: str(o.name) || 'Unnamed system', summary: str(o.summary), hp_name: str(o.hp_name) || 'Hit Points', hp_abbr: str(o.hp_abbr) || 'HP',
     abilities: arr(o.abilities, a => ({ abbr: str(a.abbr || a.name).slice(0, 12), name: str(a.name || a.abbr), default_value: parseInt(a.default_value) || 0, description: str(a.description) })),
+    skills: arr(o.skills, a => ({ name: str(a.name), ability: str(a.ability) })).filter(a => a.name),
     resources: arr(o.resources, a => ({ name: str(a.name), abbr: str(a.abbr), default_max: parseInt(a.default_max) || 0, description: str(a.description) })),
     check: { dice: str((o.check || {}).dice) || '1d20', compare: ['roll_over_target', 'roll_under_ability', 'other'].includes((o.check || {}).compare) ? o.check.compare : 'roll_over_target',
       modifier: MOD_MODES.includes((o.check || {}).modifier) ? o.check.modifier : 'none', crit_rule: str((o.check || {}).crit_rule), description: str((o.check || {}).description) },
@@ -4495,6 +4863,10 @@ function normalizeRuleSet(o) {
     sheet: normSheet(o.sheet),
     homebrew: arr(o.homebrew, h => ({ id: Number(h.id) || newId(), name: str(h.name) || 'House rule', text: str(h.text), panel: str(h.panel), replaces: str(h.replaces), updatedAt: Number(h.updatedAt) || Date.now() }))
   };
+  // sheets added before skills, weapons and gear existed: link those boxes once
+  if (out.sheet && out.sheet.laidOut && !out.sheet.dv) sheetAutoMatchDetails(out);
+  else if (out.sheet && out.sheet.laidOut && out.sheet.dv < 2) sheetAutoMatchTicks(out);
+  return out;
 }
 
 // ── generating a rule set with the Assistant ──
@@ -4695,6 +5067,7 @@ function obsBuildVault(opts) {
       body += '| ' + stats.map(s => s.name).join(' | ') + ' |\n|' + stats.map(() => ':-:').join('|') + '|\n| ' + stats.map(s => (s.val !== '' ? s.val : '—') + (hasMod && s.mod ? ` (${s.mod})` : '')).join(' | ') + ' |\n\n';
     }
     if ((c.resources || []).length) body += '**Resources:** ' + c.resources.map(x => `${x.name} ${x.cur}/${x.max}`).join(' · ') + '\n\n';
+    { const d = charDetailsMD(c); if (d) body += d + '\n\n'; }
     if (c.notes) body += '## Notes\n\n' + linkify(c.notes, path) + '\n';
     add(path, obsYaml(fm) + body);
   });
@@ -4836,7 +5209,7 @@ function aiRunTool(name, input) {
   if (name === 'list_characters') {
     return { rules: RS() ? RS().name : 'Classic', characters: characters.map(c => ({
       id: c.id, name: c.name, class_or_way: c.cls, race_or_kin: c.race, level_or_hope: c.level,
-      hp: c.hp + '/' + c.maxhp, stats: (c.stats || []).map(x => x.name + ' ' + x.val).join(', '), resources: (c.resources || []).map(x => `${x.name} ${x.cur}/${x.max}`).join(', '), conditions: c.conditions || [], notes: aiExcerpt(c.notes, 300) })) };
+      hp: c.hp + '/' + c.maxhp, stats: (c.stats || []).map(x => x.name + ' ' + x.val).join(', '), resources: (c.resources || []).map(x => `${x.name} ${x.cur}/${x.max}`).join(', '), conditions: c.conditions || [], skills: (c.skills || []).filter(x => x.val).map(x => x.name + ' ' + x.val).join(', '), weapons: (c.weapons || []).map(w => w.name).filter(Boolean).join(', '), notes: aiExcerpt(c.notes, 300) })) };
   }
   if (name === 'create_journal_entry') {
     const title = String(input.title || '').trim(), body = String(input.body || '').trim();
